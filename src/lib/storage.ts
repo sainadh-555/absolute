@@ -1,6 +1,5 @@
-import type { GradingScaleConfig, SubjectDefinition } from './calculator';
+import type { SubjectDefinition } from './calculator';
 import {
-  createDefaultGradingScale,
   createDefaultSem3Subjects,
   createDefaultSem4Subjects,
   type SemesterId,
@@ -14,7 +13,6 @@ export interface PersistedAppState {
   version: 1;
   activeSemester: SemesterId;
   semesters: Record<SemesterId, SubjectDefinition[]>;
-  gradingScale: GradingScaleConfig;
   theme: ThemeMode;
 }
 
@@ -39,22 +37,31 @@ function sanitizeSubjects(
         item.marks && typeof item.marks === 'object'
           ? (item.marks as Record<string, unknown>)
           : {};
+      const id = typeof item.id === 'string' ? item.id : `subj-${Date.now()}`;
+      const rawCode = typeof item.code === 'string' ? item.code : '';
+      const rawCredits =
+        typeof item.credits === 'number' && Number.isFinite(item.credits)
+          ? item.credits
+          : null;
+
+      // Migrate legacy unconfirmed AITLS defaults cleanly to confirmed 1 credit
+      const isLegacyAitls = id === 'AITLS';
+      const credits =
+        isLegacyAitls && rawCredits === null ? 1 : rawCredits;
+      const code =
+        isLegacyAitls && rawCode === 'UNCONFIRMED' ? 'AITLS' : rawCode;
 
       return {
-        id: typeof item.id === 'string' ? item.id : `subj-${Date.now()}`,
+        id,
         name: typeof item.name === 'string' ? item.name : 'Untitled Subject',
         alias: typeof item.alias === 'string' ? item.alias : undefined,
-        code: typeof item.code === 'string' ? item.code : '',
-        credits:
-          typeof item.credits === 'number' && Number.isFinite(item.credits)
-            ? item.credits
-            : null,
+        code,
+        credits,
         pattern:
           item.pattern === 'A' || item.pattern === 'B' || item.pattern === 'C'
             ? item.pattern
             : 'C',
         isPredefined: Boolean(item.isPredefined),
-        creditsConfirmedInPdf: Boolean(item.creditsConfirmedInPdf),
         marks: {
           internal: normalizeMark(rawMarks.internal),
           external: normalizeMark(rawMarks.external),
@@ -81,7 +88,6 @@ export function createDefaultAppState(): PersistedAppState {
       sem3: createDefaultSem3Subjects(),
       sem4: createDefaultSem4Subjects(),
     },
-    gradingScale: createDefaultGradingScale(),
     theme: getInitialTheme(),
   };
 }
@@ -108,11 +114,6 @@ export function loadPersistedState(): PersistedAppState {
         ? (parsed.semesters as Record<string, unknown>)
         : {};
 
-    const rawScale =
-      parsed.gradingScale && typeof parsed.gradingScale === 'object'
-        ? (parsed.gradingScale as GradingScaleConfig)
-        : null;
-
     return {
       version: 1,
       activeSemester: parsed.activeSemester === 'sem4' ? 'sem4' : 'sem3',
@@ -120,10 +121,6 @@ export function loadPersistedState(): PersistedAppState {
         sem3: sanitizeSubjects(rawSemesters.sem3, fallback.semesters.sem3),
         sem4: sanitizeSubjects(rawSemesters.sem4, fallback.semesters.sem4),
       },
-      gradingScale:
-        rawScale && Array.isArray(rawScale.rules)
-          ? rawScale
-          : fallback.gradingScale,
       theme: parsed.theme === 'dark' ? 'dark' : 'light',
     };
   } catch {

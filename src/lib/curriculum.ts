@@ -1,4 +1,4 @@
-import type { GradingScaleConfig, SubjectDefinition } from './calculator';
+import type { SubjectDefinition } from './calculator';
 
 export type SemesterId = 'sem3' | 'sem4';
 
@@ -12,7 +12,7 @@ export const SEMESTERS: SemesterMeta[] = [
   {
     id: 'sem3',
     label: 'II Year — Sem 1 (III Sem)',
-    subtitle: 'R25 C25 Curriculum (PDF Reference + AITLS)',
+    subtitle: 'R25 C25 Curriculum (8 Subjects · 25 Credits)',
   },
   {
     id: 'sem4',
@@ -31,7 +31,6 @@ export function createDefaultSem3Subjects(): SubjectDefinition[] {
       credits: 4,
       pattern: 'A',
       isPredefined: true,
-      creditsConfirmedInPdf: true,
       marks: { internal: null, external: null, practical: null },
     },
     {
@@ -41,7 +40,6 @@ export function createDefaultSem3Subjects(): SubjectDefinition[] {
       credits: 3,
       pattern: 'C',
       isPredefined: true,
-      creditsConfirmedInPdf: true,
       marks: { internal: null, external: null, practical: null },
     },
     {
@@ -51,7 +49,6 @@ export function createDefaultSem3Subjects(): SubjectDefinition[] {
       credits: 4,
       pattern: 'C',
       isPredefined: true,
-      creditsConfirmedInPdf: true,
       marks: { internal: null, external: null, practical: null },
     },
     {
@@ -62,7 +59,6 @@ export function createDefaultSem3Subjects(): SubjectDefinition[] {
       credits: 1,
       pattern: 'B',
       isPredefined: true,
-      creditsConfirmedInPdf: true,
       marks: { internal: null, external: null, practical: null },
     },
     {
@@ -72,7 +68,6 @@ export function createDefaultSem3Subjects(): SubjectDefinition[] {
       credits: 4,
       pattern: 'C',
       isPredefined: true,
-      creditsConfirmedInPdf: true,
       marks: { internal: null, external: null, practical: null },
     },
     {
@@ -82,7 +77,6 @@ export function createDefaultSem3Subjects(): SubjectDefinition[] {
       credits: 4,
       pattern: 'C',
       isPredefined: true,
-      creditsConfirmedInPdf: true,
       marks: { internal: null, external: null, practical: null },
     },
     {
@@ -93,18 +87,16 @@ export function createDefaultSem3Subjects(): SubjectDefinition[] {
       credits: 4,
       pattern: 'A',
       isPredefined: true,
-      creditsConfirmedInPdf: true,
       marks: { internal: null, external: null, practical: null },
     },
     {
       id: 'AITLS',
       name: 'Artificial Intelligence Tools and Lab Skills',
       alias: 'AITLS',
-      code: 'UNCONFIRMED',
-      credits: null,
+      code: 'AITLS',
+      credits: 1,
       pattern: 'B',
       isPredefined: true,
-      creditsConfirmedInPdf: false,
       marks: { internal: null, external: null, practical: null },
     },
   ];
@@ -112,69 +104,4 @@ export function createDefaultSem3Subjects(): SubjectDefinition[] {
 
 export function createDefaultSem4Subjects(): SubjectDefinition[] {
   return [];
-}
-
-export function createDefaultGradingScale(): GradingScaleConfig {
-  return {
-    isOfficialConfigured: false,
-    scaleName: 'Example 10-Point Scale (Unconfirmed)',
-    rules: [
-      {
-        id: 'grade-o',
-        letter: 'O',
-        label: 'Outstanding',
-        minPercent: 90,
-        maxPercent: 100,
-        gradePoint: 10,
-      },
-      {
-        id: 'grade-aplus',
-        letter: 'A+',
-        label: 'Excellent',
-        minPercent: 80,
-        maxPercent: 89.99,
-        gradePoint: 9,
-      },
-      {
-        id: 'grade-a',
-        letter: 'A',
-        label: 'Very Good',
-        minPercent: 70,
-        maxPercent: 79.99,
-        gradePoint: 8,
-      },
-      {
-        id: 'grade-bplus',
-        letter: 'B+',
-        label: 'Good',
-        minPercent: 60,
-        maxPercent: 69.99,
-        gradePoint: 7,
-      },
-      {
-        id: 'grade-b',
-        letter: 'B',
-        label: 'Average',
-        minPercent: 50,
-        maxPercent: 59.99,
-        gradePoint: 6,
-      },
-      {
-        id: 'grade-c',
-        letter: 'C',
-        label: 'Pass',
-        minPercent: 40,
-        maxPercent: 49.99,
-        gradePoint: 5,
-      },
-      {
-        id: 'grade-f',
-        letter: 'F',
-        label: 'Fail',
-        minPercent: 0,
-        maxPercent: 39.99,
-        gradePoint: 0,
-      },
-    ],
-  };
 }

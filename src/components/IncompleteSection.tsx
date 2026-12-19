@@ -1,20 +1,18 @@
 import { AlertCircle, Clock } from 'lucide-react';
-import type { CpaSummary } from '../lib/calculator';
+import type { ScpaSummary } from '../lib/calculator';
 
 interface IncompleteSectionProps {
-  summary: CpaSummary;
+  summary: ScpaSummary;
 }
 
 export function IncompleteSection({ summary }: IncompleteSectionProps) {
   const pending = [
     ...summary.incompleteSubjects.map((s) => ({
       subject: s,
-      kind: 'incomplete' as const,
       result: summary.resultsBySubjectId[s.id],
     })),
     ...summary.unconfirmedCreditSubjects.map((s) => ({
       subject: s,
-      kind: 'unconfirmed_credits' as const,
       result: summary.resultsBySubjectId[s.id],
     })),
   ];
@@ -34,16 +32,16 @@ export function IncompleteSection({ summary }: IncompleteSectionProps) {
         </div>
         <div className="flex-1">
           <h2 className="text-sm font-bold text-amber-950 dark:text-amber-100">
-            Pending / Excluded from Final CPA ({pending.length})
+            Pending / Excluded from Final SCPA ({pending.length})
           </h2>
           <p className="mt-0.5 text-xs text-amber-800/85 dark:text-amber-200/80">
             Missing marks are never silently treated as zero. Complete all
-            required inputs and confirm credits to include these subjects in the
-            CPA calculation.
+            required inputs and credits to include these subjects in the SCPA
+            calculation.
           </p>
 
           <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
-            {pending.map(({ subject, kind, result }) => {
+            {pending.map(({ subject, result }) => {
               const reasons: string[] = [];
               if (result.missingFields.includes('internal'))
                 reasons.push('Missing Internal');
@@ -57,13 +55,6 @@ export function IncompleteSection({ summary }: IncompleteSectionProps) {
               if (result.errors.external) reasons.push('Invalid External');
               if (result.errors.practical) reasons.push('Invalid Practical');
               if (result.errors.credits) reasons.push('Invalid Credits');
-              if (
-                reasons.length === 0 &&
-                kind === 'incomplete' &&
-                result.gradePoint === null
-              ) {
-                reasons.push('No matching grade band');
-              }
 
               return (
                 <div

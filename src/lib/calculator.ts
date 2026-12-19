@@ -1,20 +1,5 @@
 export type ExamPattern = 'A' | 'B' | 'C';
 
-export interface GradeRule {
-  id: string;
-  letter: string;
-  label: string;
-  minPercent: number;
-  maxPercent: number;
-  gradePoint: number;
-}
-
-export interface GradingScaleConfig {
-  isOfficialConfigured: boolean;
-  scaleName: string;
-  rules: GradeRule[];
-}
-
 export interface SubjectMarksInput {
   internal: number | null;
   external: number | null;
@@ -29,7 +14,6 @@ export interface SubjectDefinition {
   credits: number | null;
   pattern: ExamPattern;
   isPredefined: boolean;
-  creditsConfirmedInPdf: boolean;
   marks: SubjectMarksInput;
 }
 
@@ -48,7 +32,7 @@ export interface SubjectCalculationResult {
   isValid: boolean;
   isMarksComplete: boolean;
   hasConfirmedCredits: boolean;
-  isEligibleForCpa: boolean;
+  isEligibleForScpa: boolean;
   missingFields: Array<'internal' | 'external' | 'practical' | 'credits'>;
   errors: FieldValidationErrors;
 
@@ -57,25 +41,22 @@ export interface SubjectCalculationResult {
   external: number | null;
   practical: number | null;
 
-  // Category-specific conversions
+  // Category-specific conversions (kept unrounded internally for precision)
   combinedOriginalOutOf140: number | null; // Category A only
   scaledExternalOutOf25: number | null; // Category C only
   scaledPracticalOutOf15: number | null; // Category C only
 
-  // Scores
+  // Scores and direct Subject Grade (no grade points or letter grades)
   maxScore: 40 | 100;
-  finalScore: number | null;
-  percentage: number | null;
+  finalScore: number | null; // unrounded exact value
+  subjectGrade: number | null; // exact: finalScore / maxScore (e.g. Total / 100)
+  percentage: number | null; // exact: subjectGrade * 100
 
-  // Grade & CPA contribution
-  gradeLetter: string | null;
-  gradeLabel: string | null;
-  gradePoint: number | null;
-  weightedGradePoints: number | null;
-  weightedPercentagePoints: number | null;
+  // SCPA contribution (unrounded exact value)
+  weightedGrade: number | null; // subjectGrade * credits
 }
 
-export interface CpaSummary {
+export interface ScpaSummary {
   resultsBySubjectId: Record<string, SubjectCalculationResult>;
   completedSubjects: SubjectDefinition[];
   incompleteSubjects: SubjectDefinition[];
@@ -84,10 +65,9 @@ export interface CpaSummary {
   completedSubjectsCount: number;
   totalConfiguredCredits: number;
   completedCredits: number;
-  totalWeightedGradePoints: number;
-  cpa: number | null;
+  totalWeightedGrades: number;
+  scpa: number | null;
   creditWeightedPercentage: number | null;
-  maxPossibleGradePoint: number;
 }
 
 export const MARK_LIMITS = {
@@ -112,7 +92,7 @@ export const PATTERN_METADATA: Record<
 > = {
   A: {
     code: 'A',
-    shortTitle: 'Category A',
+    shortTitle: 'Pattern 1 (Cat A)',
     title: 'No Practical Exam',
     description: 'Internal (60) + External (80) → Scaled from 140 to 40',
     maxScore: 40,
@@ -123,7 +103,7 @@ export const PATTERN_METADATA: Record<
   },
   B: {
     code: 'B',
-    shortTitle: 'Category B',
+    shortTitle: 'Pattern 2 (Cat B)',
     title: 'No External Exam',
     description: 'Internal (60) + Practical (40) → Direct Total out of 100',
     maxScore: 100,
@@ -134,7 +114,7 @@ export const PATTERN_METADATA: Record<
   },
   C: {
     code: 'C',
-    shortTitle: 'Category C',
+    shortTitle: 'Pattern 3 (Cat C)',
     title: 'External + Practical',
     description:
       'Internal (60) + Scaled External (80→25) + Scaled Practical (40→15)',
@@ -146,9 +126,23 @@ export const PATTERN_METADATA: Record<
   },
 };
 
-export function roundTo(value: number, decimals = 2): number {
-  const factor = 10 ** decimals;
-  return Math.round((value + Number.EPSILON) * factor) / factor;
+export function formatDecimal(
+  value: number,
+  minDecimals = 2,
+  maxDecimals = 4
+): string {
+  const rounded = Number(value.toFixed(maxDecimals));
+  const normalized = Object.is(rounded, -0) ? 0 : rounded;
+  const raw = normalized.toString();
+  const dotIdx = raw.indexOf('.');
+  if (dotIdx === -1) {
+    return minDecimals > 0 ? `${raw}.${'0'.repeat(minDecimals)}` : raw;
+  }
+  const fracLen = raw.length - dotIdx - 1;
+  if (fracLen < minDecimals) {
+    return `${raw}${'0'.repeat(minDecimals - fracLen)}`;
+  }
+  return raw;
 }
 
 export function validateMarkValue(
@@ -186,66 +180,8 @@ export function validateCredits(credits: number | null): string | undefined {
   return undefined;
 }
 
-export function matchGradeRule(
-  percentage: number,
-  gradingScale: GradingScaleConfig
-): GradeRule | null {
-  const roundedPct = roundTo(percentage, 2);
-  const sortedRules = [...gradingScale.rules].sort(
-    (a, b) => b.minPercent - a.minPercent
-  );
-
-  for (const rule of sortedRules) {
-    if (roundedPct >= rule.minPercent && roundedPct <= rule.maxPercent) {
-      return rule;
-    }
-  }
-  return null;
-}
-
-export function validateGradingScale(rules: GradeRule[]): string[] {
-  const warnings: string[] = [];
-  if (rules.length === 0) {
-    warnings.push('At least one grade rule is required.');
-    return warnings;
-  }
-
-  const sorted = [...rules].sort((a, b) => b.minPercent - a.minPercent);
-  for (let i = 0; i < sorted.length; i += 1) {
-    const r = sorted[i];
-    if (!r.letter.trim()) {
-      warnings.push(`Row ${i + 1}: Letter grade cannot be empty.`);
-    }
-    if (r.minPercent < 0 || r.maxPercent > 100 || r.minPercent > r.maxPercent) {
-      warnings.push(
-        `Grade "${r.letter || i + 1}": Range (${r.minPercent}–${r.maxPercent}%) is invalid.`
-      );
-    }
-    if (r.gradePoint < 0) {
-      warnings.push(
-        `Grade "${r.letter || i + 1}": Grade point cannot be negative.`
-      );
-    }
-    if (i > 0) {
-      const prev = sorted[i - 1];
-      if (r.maxPercent >= prev.minPercent) {
-        warnings.push(
-          `Overlap detected between "${prev.letter}" (min ${prev.minPercent}%) and "${r.letter}" (max ${r.maxPercent}%).`
-        );
-      } else if (roundTo(prev.minPercent - r.maxPercent, 2) > 0.02) {
-        warnings.push(
-          `Gap detected between "${r.letter}" (max ${r.maxPercent}%) and "${prev.letter}" (min ${prev.minPercent}%).`
-        );
-      }
-    }
-  }
-
-  return warnings;
-}
-
 export function calculateSubjectResult(
-  subject: SubjectDefinition,
-  gradingScale: GradingScaleConfig
+  subject: SubjectDefinition
 ): SubjectCalculationResult {
   const meta = PATTERN_METADATA[subject.pattern];
   const maxScore = meta.maxScore;
@@ -255,7 +191,6 @@ export function calculateSubjectResult(
   const missingFields: Array<'internal' | 'external' | 'practical' | 'credits'> =
     [];
 
-  // Validate required mark fields strictly according to pattern
   if (meta.usesInternal) {
     if (internal === null) {
       missingFields.push('internal');
@@ -301,7 +236,6 @@ export function calculateSubjectResult(
     }
   }
 
-  // Validate credits
   const creditErr = validateCredits(subject.credits);
   const hasConfirmedCredits = !creditErr && subject.credits !== null;
   if (subject.credits === null) {
@@ -324,18 +258,18 @@ export function calculateSubjectResult(
   let combinedOriginalOutOf140: number | null = null;
   let scaledExternalOutOf25: number | null = null;
   let scaledPracticalOutOf15: number | null = null;
-  let rawFinalScore: number | null = null;
+  let finalScore: number | null = null;
 
   if (isMarksComplete) {
     if (subject.pattern === 'A' && internal !== null && external !== null) {
-      combinedOriginalOutOf140 = roundTo(internal + external, 2);
-      rawFinalScore = ((internal + external) / 140) * 40;
+      combinedOriginalOutOf140 = internal + external;
+      finalScore = (combinedOriginalOutOf140 / 140) * 40;
     } else if (
       subject.pattern === 'B' &&
       internal !== null &&
       practical !== null
     ) {
-      rawFinalScore = internal + practical;
+      finalScore = internal + practical;
     } else if (
       subject.pattern === 'C' &&
       internal !== null &&
@@ -344,38 +278,23 @@ export function calculateSubjectResult(
     ) {
       scaledExternalOutOf25 = (external / 80) * 25;
       scaledPracticalOutOf15 = (practical / 40) * 15;
-      rawFinalScore =
-        internal + scaledExternalOutOf25 + scaledPracticalOutOf15;
+      finalScore = internal + scaledExternalOutOf25 + scaledPracticalOutOf15;
     }
   }
 
-  const percentage =
-    rawFinalScore !== null ? roundTo((rawFinalScore / maxScore) * 100, 2) : null;
+  // Keep full decimal precision without intermediate rounding
+  const subjectGrade = finalScore !== null ? finalScore / maxScore : null;
+  const percentage = subjectGrade !== null ? subjectGrade * 100 : null;
 
-  const matchedRule =
-    percentage !== null ? matchGradeRule(percentage, gradingScale) : null;
-
-  const gradeLetter = matchedRule ? matchedRule.letter : null;
-  const gradeLabel = matchedRule ? matchedRule.label : null;
-  const gradePoint = matchedRule ? matchedRule.gradePoint : null;
-
-  const isEligibleForCpa =
+  const isEligibleForScpa =
     isMarksComplete &&
     hasConfirmedCredits &&
-    gradePoint !== null &&
+    subjectGrade !== null &&
     subject.credits !== null;
 
-  const weightedGradePoints =
-    isEligibleForCpa && gradePoint !== null && subject.credits !== null
-      ? roundTo(gradePoint * subject.credits, 2)
-      : null;
-
-  const weightedPercentagePoints =
-    isMarksComplete &&
-    hasConfirmedCredits &&
-    percentage !== null &&
-    subject.credits !== null
-      ? roundTo(percentage * subject.credits, 2)
+  const weightedGrade =
+    isEligibleForScpa && subjectGrade !== null && subject.credits !== null
+      ? subjectGrade * subject.credits
       : null;
 
   return {
@@ -384,34 +303,26 @@ export function calculateSubjectResult(
     isValid,
     isMarksComplete,
     hasConfirmedCredits,
-    isEligibleForCpa,
+    isEligibleForScpa,
     missingFields,
     errors,
     internal,
     external: meta.usesExternal ? external : null,
     practical: meta.usesPractical ? practical : null,
     combinedOriginalOutOf140,
-    scaledExternalOutOf25:
-      scaledExternalOutOf25 !== null ? roundTo(scaledExternalOutOf25, 2) : null,
-    scaledPracticalOutOf15:
-      scaledPracticalOutOf15 !== null
-        ? roundTo(scaledPracticalOutOf15, 2)
-        : null,
+    scaledExternalOutOf25,
+    scaledPracticalOutOf15,
     maxScore,
-    finalScore: rawFinalScore !== null ? roundTo(rawFinalScore, 2) : null,
+    finalScore,
+    subjectGrade,
     percentage,
-    gradeLetter,
-    gradeLabel,
-    gradePoint,
-    weightedGradePoints,
-    weightedPercentagePoints,
+    weightedGrade,
   };
 }
 
-export function calculateSemesterCpa(
-  subjects: SubjectDefinition[],
-  gradingScale: GradingScaleConfig
-): CpaSummary {
+export function calculateSemesterScpa(
+  subjects: SubjectDefinition[]
+): ScpaSummary {
   const resultsBySubjectId: Record<string, SubjectCalculationResult> = {};
   const completedSubjects: SubjectDefinition[] = [];
   const incompleteSubjects: SubjectDefinition[] = [];
@@ -419,22 +330,20 @@ export function calculateSemesterCpa(
 
   let totalConfiguredCredits = 0;
   let completedCredits = 0;
-  let totalWeightedGradePoints = 0;
-  let totalWeightedPercentage = 0;
+  let totalWeightedGrades = 0;
 
   for (const subject of subjects) {
-    const result = calculateSubjectResult(subject, gradingScale);
+    const result = calculateSubjectResult(subject);
     resultsBySubjectId[subject.id] = result;
 
     if (result.hasConfirmedCredits && subject.credits !== null) {
       totalConfiguredCredits += subject.credits;
     }
 
-    if (result.isEligibleForCpa && subject.credits !== null) {
+    if (result.isEligibleForScpa && subject.credits !== null) {
       completedSubjects.push(subject);
       completedCredits += subject.credits;
-      totalWeightedGradePoints += result.weightedGradePoints ?? 0;
-      totalWeightedPercentage += result.weightedPercentagePoints ?? 0;
+      totalWeightedGrades += result.weightedGrade ?? 0;
     } else if (!result.isMarksComplete) {
       incompleteSubjects.push(subject);
     } else if (!result.hasConfirmedCredits) {
@@ -444,20 +353,10 @@ export function calculateSemesterCpa(
     }
   }
 
-  const cpa =
-    completedCredits > 0
-      ? roundTo(totalWeightedGradePoints / completedCredits, 2)
-      : null;
+  const scpa =
+    completedCredits > 0 ? totalWeightedGrades / completedCredits : null;
 
-  const creditWeightedPercentage =
-    completedCredits > 0
-      ? roundTo(totalWeightedPercentage / completedCredits, 2)
-      : null;
-
-  const maxPossibleGradePoint = gradingScale.rules.reduce(
-    (max, rule) => Math.max(max, rule.gradePoint),
-    10
-  );
+  const creditWeightedPercentage = scpa !== null ? scpa * 100 : null;
 
   return {
     resultsBySubjectId,
@@ -466,11 +365,10 @@ export function calculateSemesterCpa(
     unconfirmedCreditSubjects,
     totalSubjectsCount: subjects.length,
     completedSubjectsCount: completedSubjects.length,
-    totalConfiguredCredits: roundTo(totalConfiguredCredits, 2),
-    completedCredits: roundTo(completedCredits, 2),
-    totalWeightedGradePoints: roundTo(totalWeightedGradePoints, 2),
-    cpa,
+    totalConfiguredCredits,
+    completedCredits,
+    totalWeightedGrades,
+    scpa,
     creditWeightedPercentage,
-    maxPossibleGradePoint,
   };
 }

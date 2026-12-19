@@ -1,8 +1,12 @@
-import type { CpaSummary, SubjectDefinition } from '../lib/calculator';
+import {
+  formatDecimal,
+  type ScpaSummary,
+  type SubjectDefinition,
+} from '../lib/calculator';
 
 interface ResultsTableProps {
   subjects: SubjectDefinition[];
-  summary: CpaSummary;
+  summary: ScpaSummary;
 }
 
 export function ResultsTable({ subjects, summary }: ResultsTableProps) {
@@ -21,7 +25,8 @@ export function ResultsTable({ subjects, summary }: ResultsTableProps) {
             Subject-Wise Result Table
           </h2>
           <p className="text-xs text-slate-500 dark:text-slate-400">
-            Original marks, pattern conversions, final scores, and grades
+            Original marks, pattern conversions, Subject Grade (Marks ÷ Max),
+            and weighted contribution
           </p>
         </div>
       </div>
@@ -31,15 +36,14 @@ export function ResultsTable({ subjects, summary }: ResultsTableProps) {
           <thead>
             <tr className="border-b border-slate-200 bg-slate-50/80 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:border-slate-800 dark:bg-slate-800/50 dark:text-slate-400">
               <th className="px-4 py-3">Subject &amp; Code</th>
-              <th className="px-3 py-3 text-center">Cat</th>
+              <th className="px-3 py-3 text-center">Pattern</th>
               <th className="px-3 py-3 text-right">Credits</th>
               <th className="px-3 py-3 text-right">Internal (/60)</th>
               <th className="px-3 py-3 text-right">External (Scaled)</th>
               <th className="px-3 py-3 text-right">Practical (Scaled)</th>
-              <th className="px-3 py-3 text-right">Final Score</th>
-              <th className="px-3 py-3 text-right">%</th>
-              <th className="px-3 py-3 text-center">Grade</th>
-              <th className="px-4 py-3 text-right">Grade Pt</th>
+              <th className="px-3 py-3 text-right">Total Marks</th>
+              <th className="px-3 py-3 text-right">Subject Grade</th>
+              <th className="px-4 py-3 text-right">Grade × Credits</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80">
@@ -94,7 +98,8 @@ export function ResultsTable({ subjects, summary }: ResultsTableProps) {
                         {subj.pattern === 'C' &&
                           r.scaledExternalOutOf25 !== null && (
                             <div className="text-[10px] text-indigo-600 dark:text-indigo-400">
-                              → {r.scaledExternalOutOf25}/25
+                              → {formatDecimal(r.scaledExternalOutOf25, 2, 4)}
+                              /25
                             </div>
                           )}
                         {subj.pattern === 'A' &&
@@ -118,7 +123,8 @@ export function ResultsTable({ subjects, summary }: ResultsTableProps) {
                         {subj.pattern === 'C' &&
                           r.scaledPracticalOutOf15 !== null && (
                             <div className="text-[10px] text-indigo-600 dark:text-indigo-400">
-                              → {r.scaledPracticalOutOf15}/15
+                              → {formatDecimal(r.scaledPracticalOutOf15, 2, 4)}
+                              /15
                             </div>
                           )}
                       </div>
@@ -129,7 +135,7 @@ export function ResultsTable({ subjects, summary }: ResultsTableProps) {
 
                   <td className="px-3 py-3 text-right font-mono-num font-bold text-slate-900 dark:text-white">
                     {r.finalScore !== null ? (
-                      `${r.finalScore} / ${r.maxScore}`
+                      `${formatDecimal(r.finalScore, 2, 4)} / ${r.maxScore}`
                     ) : (
                       <span className="font-normal text-slate-400">
                         Incomplete
@@ -137,14 +143,10 @@ export function ResultsTable({ subjects, summary }: ResultsTableProps) {
                     )}
                   </td>
 
-                  <td className="px-3 py-3 text-right font-mono-num font-medium text-slate-700 dark:text-slate-300">
-                    {r.percentage !== null ? `${r.percentage}%` : '—'}
-                  </td>
-
-                  <td className="px-3 py-3 text-center">
-                    {r.gradeLetter ? (
-                      <span className="inline-flex min-w-[2.2rem] justify-center rounded-md bg-indigo-50 px-2 py-0.5 font-bold text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300">
-                        {r.gradeLetter}
+                  <td className="px-3 py-3 text-right">
+                    {r.subjectGrade !== null ? (
+                      <span className="font-mono-num inline-flex min-w-[3.4rem] justify-center rounded-md bg-indigo-50 px-2 py-0.5 font-bold text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300">
+                        {formatDecimal(r.subjectGrade, 2, 4)}
                       </span>
                     ) : (
                       <span className="text-slate-400">—</span>
@@ -152,7 +154,9 @@ export function ResultsTable({ subjects, summary }: ResultsTableProps) {
                   </td>
 
                   <td className="px-4 py-3 text-right font-mono-num font-bold text-slate-900 dark:text-white">
-                    {r.gradePoint !== null ? r.gradePoint : '—'}
+                    {r.weightedGrade !== null
+                      ? formatDecimal(r.weightedGrade, 2, 4)
+                      : '—'}
                   </td>
                 </tr>
               );

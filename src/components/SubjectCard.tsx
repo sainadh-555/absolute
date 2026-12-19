@@ -1,6 +1,7 @@
-import { AlertTriangle, Check, Edit3, Trash2 } from 'lucide-react';
+import { Check, Edit3, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import {
+  formatDecimal,
   MARK_LIMITS,
   PATTERN_METADATA,
   type ExamPattern,
@@ -126,12 +127,6 @@ export function SubjectCard({
               >
                 {meta.shortTitle}: {meta.title}
               </span>
-              {!subject.creditsConfirmedInPdf && subject.credits === null && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800 ring-1 ring-inset ring-amber-600/20 dark:bg-amber-950/50 dark:text-amber-300 dark:ring-amber-400/25">
-                  <AlertTriangle className="h-3 w-3" />
-                  Credits Unconfirmed
-                </span>
-              )}
             </div>
 
             {isEditingMeta ? (
@@ -249,9 +244,9 @@ export function SubjectCard({
               }
               className="w-full rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs font-medium text-slate-800 outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
             >
-              <option value="A">Category A — No Practical (/40)</option>
-              <option value="B">Category B — No External (/100)</option>
-              <option value="C">Category C — Ext + Prac (/100)</option>
+              <option value="A">Pattern 1 (Cat A) — No Practical (/40)</option>
+              <option value="B">Pattern 2 (Cat B) — No External (/100)</option>
+              <option value="C">Pattern 3 (Cat C) — Ext + Prac (/100)</option>
             </select>
           </div>
         </div>
@@ -318,7 +313,7 @@ export function SubjectCard({
                 Scaled (×40/140):{' '}
                 <strong className="font-mono-num text-sky-700 dark:text-sky-300">
                   {result.finalScore !== null
-                    ? `${result.finalScore} / 40`
+                    ? `${formatDecimal(result.finalScore, 2, 4)} / 40`
                     : '— / 40'}
                 </strong>
               </span>
@@ -332,7 +327,7 @@ export function SubjectCard({
                 Total:{' '}
                 <strong className="font-mono-num text-emerald-700 dark:text-emerald-300">
                   {result.finalScore !== null
-                    ? `${result.finalScore} / 100`
+                    ? `${formatDecimal(result.finalScore, 2, 4)} / 100`
                     : '— / 100'}
                 </strong>
               </span>
@@ -350,13 +345,19 @@ export function SubjectCard({
               <span>
                 Ext Scaled:{' '}
                 <strong className="font-mono-num text-indigo-700 dark:text-indigo-300">
-                  {result.scaledExternalOutOf25 ?? '—'}/25
+                  {result.scaledExternalOutOf25 !== null
+                    ? formatDecimal(result.scaledExternalOutOf25, 2, 4)
+                    : '—'}
+                  /25
                 </strong>
               </span>
               <span>
                 Prac Scaled:{' '}
                 <strong className="font-mono-num text-indigo-700 dark:text-indigo-300">
-                  {result.scaledPracticalOutOf15 ?? '—'}/15
+                  {result.scaledPracticalOutOf15 !== null
+                    ? formatDecimal(result.scaledPracticalOutOf15, 2, 4)
+                    : '—'}
+                  /15
                 </strong>
               </span>
             </div>
@@ -366,15 +367,15 @@ export function SubjectCard({
 
       {/* Footer Result Bar */}
       <div className="mt-4 flex items-center justify-between gap-3 border-t border-slate-100 pt-3.5 dark:border-slate-800">
-        {result.isMarksComplete ? (
+        {result.isMarksComplete && result.finalScore !== null && result.subjectGrade !== null ? (
           <>
             <div className="flex items-baseline gap-3">
               <div>
                 <span className="block text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-                  Final Score
+                  Total Marks
                 </span>
                 <span className="font-mono-num text-lg font-bold text-slate-900 dark:text-white">
-                  {result.finalScore}
+                  {formatDecimal(result.finalScore, 2, 4)}
                   <span className="text-xs font-normal text-slate-400">
                     {' '}
                     / {result.maxScore}
@@ -387,7 +388,9 @@ export function SubjectCard({
                   Percentage
                 </span>
                 <span className="font-mono-num text-base font-semibold text-slate-700 dark:text-slate-200">
-                  {result.percentage}%
+                  {result.percentage !== null
+                    ? `${formatDecimal(result.percentage, 2, 2)}%`
+                    : '—'}
                 </span>
               </div>
             </div>
@@ -395,16 +398,15 @@ export function SubjectCard({
             <div className="flex items-center gap-2">
               {!result.hasConfirmedCredits && (
                 <span className="rounded-lg bg-amber-100 px-2 py-1 text-[11px] font-semibold text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
-                  Set credits for CPA
+                  Set credits for SCPA
                 </span>
               )}
               <div className="flex items-center gap-1.5 rounded-xl bg-indigo-50 px-3 py-1.5 dark:bg-indigo-950/60">
-                <span className="text-sm font-bold text-indigo-700 dark:text-indigo-300">
-                  {result.gradeLetter ?? 'N/A'}
+                <span className="text-[11px] font-semibold uppercase tracking-wide text-indigo-500 dark:text-indigo-300">
+                  Grade
                 </span>
-                <span className="text-xs text-indigo-400">•</span>
-                <span className="font-mono-num text-xs font-semibold text-indigo-600 dark:text-indigo-300">
-                  GP {result.gradePoint ?? '—'}
+                <span className="font-mono-num text-sm font-bold text-indigo-700 dark:text-indigo-200">
+                  {formatDecimal(result.subjectGrade, 2, 4)}
                 </span>
               </div>
             </div>

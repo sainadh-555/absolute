@@ -1,17 +1,16 @@
 import { Award, BookOpen, CheckCircle2, Percent } from 'lucide-react';
-import type { CpaSummary } from '../lib/calculator';
+import { formatDecimal, type ScpaSummary } from '../lib/calculator';
 
 interface SummaryCardsProps {
-  summary: CpaSummary;
-  isOfficialScale: boolean;
+  summary: ScpaSummary;
 }
 
-export function SummaryCards({ summary, isOfficialScale }: SummaryCardsProps) {
-  const cpaDisplay =
-    summary.cpa !== null ? summary.cpa.toFixed(2) : '—';
+export function SummaryCards({ summary }: SummaryCardsProps) {
+  const scpaDisplay =
+    summary.scpa !== null ? formatDecimal(summary.scpa, 2, 4) : '—';
   const pctDisplay =
     summary.creditWeightedPercentage !== null
-      ? `${summary.creditWeightedPercentage.toFixed(2)}%`
+      ? `${formatDecimal(summary.creditWeightedPercentage, 2, 2)}%`
       : '—';
 
   const pendingCount =
@@ -22,20 +21,20 @@ export function SummaryCards({ summary, isOfficialScale }: SummaryCardsProps) {
       aria-label="Semester Summary"
       className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4"
     >
-      {/* Card 1: Final CPA */}
+      {/* Card 1: Final SCPA */}
       <div className="relative overflow-hidden rounded-2xl border border-indigo-200/80 bg-gradient-to-br from-indigo-600 to-violet-700 p-5 text-white shadow-sm dark:border-indigo-500/30">
         <div className="flex items-start justify-between gap-3">
           <div>
             <p className="text-xs font-semibold uppercase tracking-wider text-indigo-100">
-              Final CPA
+              Final SCPA
             </p>
             <div className="mt-2 flex items-baseline gap-1.5">
               <span className="font-mono-num text-3xl font-bold tracking-tight">
-                {cpaDisplay}
+                {scpaDisplay}
               </span>
-              {summary.cpa !== null && (
+              {summary.scpa !== null && (
                 <span className="font-mono-num text-sm font-medium text-indigo-200">
-                  / {summary.maxPossibleGradePoint}
+                  / 1.00
                 </span>
               )}
             </div>
@@ -47,18 +46,13 @@ export function SummaryCards({ summary, isOfficialScale }: SummaryCardsProps) {
         <p className="mt-3 text-xs text-indigo-100/90">
           {summary.completedCredits > 0 ? (
             <>
-              {summary.totalWeightedGradePoints} weighted pts ÷{' '}
+              {formatDecimal(summary.totalWeightedGrades, 2, 4)} weighted ÷{' '}
               {summary.completedCredits} cr
             </>
           ) : (
-            'Enter complete marks to compute CPA'
+            'Enter complete marks to compute SCPA'
           )}
         </p>
-        {!isOfficialScale && (
-          <span className="mt-2 inline-block rounded-full bg-amber-400/20 px-2 py-0.5 text-[11px] font-medium text-amber-100">
-            Using draft grading scale
-          </span>
-        )}
       </div>
 
       {/* Card 2: Total Credits */}
@@ -73,7 +67,7 @@ export function SummaryCards({ summary, isOfficialScale }: SummaryCardsProps) {
                 {summary.completedCredits}
               </span>
               <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                / {summary.totalConfiguredCredits} confirmed
+                / {summary.totalConfiguredCredits} total
               </span>
             </div>
           </div>
@@ -83,8 +77,8 @@ export function SummaryCards({ summary, isOfficialScale }: SummaryCardsProps) {
         </div>
         <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">
           {summary.unconfirmedCreditSubjects.length > 0
-            ? `${summary.unconfirmedCreditSubjects.length} subject awaiting credit confirmation`
-            : 'All listed subject credits confirmed'}
+            ? `${summary.unconfirmedCreditSubjects.length} subject awaiting credits`
+            : 'All subject credits configured'}
         </p>
       </div>
 
@@ -110,17 +104,17 @@ export function SummaryCards({ summary, isOfficialScale }: SummaryCardsProps) {
         </div>
         <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">
           {pendingCount === 0 && summary.totalSubjectsCount > 0
-            ? 'All subjects included in CPA'
-            : `${pendingCount} incomplete or unconfirmed`}
+            ? 'All subjects included in SCPA'
+            : `${pendingCount} incomplete`}
         </p>
       </div>
 
-      {/* Card 4: Overall Marks Percentage */}
+      {/* Card 4: Overall Equivalent Percentage */}
       <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs transition-colors dark:border-slate-800 dark:bg-slate-900">
         <div className="flex items-start justify-between gap-3">
           <div>
             <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-              Weighted Marks %
+              Equivalent Marks %
             </p>
             <div className="mt-2 flex items-baseline gap-2">
               <span className="font-mono-num text-3xl font-bold text-slate-900 dark:text-white">
@@ -133,7 +127,7 @@ export function SummaryCards({ summary, isOfficialScale }: SummaryCardsProps) {
           </div>
         </div>
         <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">
-          Credit-weighted score average (distinct from CPA)
+          SCPA × 100 (credit-weighted score percentage)
         </p>
       </div>
     </section>

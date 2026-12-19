@@ -1,9 +1,9 @@
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
-import type {
-  CpaSummary,
-  GradingScaleConfig,
-  SubjectDefinition,
+import {
+  formatDecimal,
+  type ScpaSummary,
+  type SubjectDefinition,
 } from './calculator';
 
 function escapeCsvCell(value: string | number | null | undefined): string {
@@ -20,8 +20,7 @@ function escapeCsvCell(value: string | number | null | undefined): string {
 export function exportResultsAsCsv(
   semesterLabel: string,
   subjects: SubjectDefinition[],
-  summary: CpaSummary,
-  gradingScale: GradingScaleConfig
+  summary: ScpaSummary
 ): void {
   const headers = [
     'Course Code',
@@ -37,41 +36,41 @@ export function exportResultsAsCsv(
     'Combined (/140)',
     'Final Score',
     'Max Score',
+    'Subject Grade (Marks / Max)',
     'Percentage (%)',
-    'Letter Grade',
-    'Grade Point',
-    'Weighted Grade Points',
+    'Weighted Grade (Grade × Credits)',
     'Status',
   ];
 
   const rows = subjects.map((subj) => {
     const r = summary.resultsBySubjectId[subj.id];
-    const status = r.isEligibleForCpa
+    const status = r.isEligibleForScpa
       ? 'Completed'
       : !r.isMarksComplete
         ? `Incomplete (${r.missingFields.join(', ') || 'Invalid input'})`
-        : !r.hasConfirmedCredits
-          ? 'Credits Unconfirmed'
-          : 'Unmatched Grade';
+        : 'Credits Unconfirmed';
 
     return [
       subj.code,
       subj.name,
       subj.alias ?? '',
-      `Category ${subj.pattern}`,
+      `Pattern ${subj.pattern}`,
       subj.credits ?? 'Unconfirmed',
       r.internal,
       r.external ?? 'N/A',
-      r.scaledExternalOutOf25 ?? 'N/A',
+      r.scaledExternalOutOf25 !== null
+        ? formatDecimal(r.scaledExternalOutOf25, 2, 4)
+        : 'N/A',
       r.practical ?? 'N/A',
-      r.scaledPracticalOutOf15 ?? 'N/A',
+      r.scaledPracticalOutOf15 !== null
+        ? formatDecimal(r.scaledPracticalOutOf15, 2, 4)
+        : 'N/A',
       r.combinedOriginalOutOf140 ?? 'N/A',
-      r.finalScore ?? '',
+      r.finalScore !== null ? formatDecimal(r.finalScore, 2, 4) : '',
       r.maxScore,
-      r.percentage ?? '',
-      r.gradeLetter ?? '',
-      r.gradePoint ?? '',
-      r.weightedGradePoints ?? '',
+      r.subjectGrade !== null ? formatDecimal(r.subjectGrade, 2, 4) : '',
+      r.percentage !== null ? formatDecimal(r.percentage, 2, 2) : '',
+      r.weightedGrade !== null ? formatDecimal(r.weightedGrade, 2, 4) : '',
       status,
     ];
   });
@@ -84,17 +83,19 @@ export function exportResultsAsCsv(
       `${summary.completedSubjectsCount} / ${summary.totalSubjectsCount}`,
     ],
     ['Completed Credits', summary.completedCredits],
-    ['Total Weighted Grade Points', summary.totalWeightedGradePoints],
-    ['Final CPA', summary.cpa ?? 'N/A'],
     [
-      'Credit-Weighted Average Marks (%)',
-      summary.creditWeightedPercentage ?? 'N/A',
+      'Total Weighted Grades',
+      formatDecimal(summary.totalWeightedGrades, 2, 4),
     ],
     [
-      'Grading Scale Status',
-      gradingScale.isOfficialConfigured
-        ? `Configured (${gradingScale.scaleName})`
-        : 'Unconfirmed Example Scale',
+      'Final SCPA',
+      summary.scpa !== null ? formatDecimal(summary.scpa, 2, 4) : 'N/A',
+    ],
+    [
+      'Equivalent Percentage (%)',
+      summary.creditWeightedPercentage !== null
+        ? formatDecimal(summary.creditWeightedPercentage, 2, 2)
+        : 'N/A',
     ],
   ];
 
@@ -108,7 +109,7 @@ export function exportResultsAsCsv(
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
-  link.download = `R25-C25-GPA-Report-${new Date().toISOString().slice(0, 10)}.csv`;
+  link.download = `R25-C25-SCPA-Report-${new Date().toISOString().slice(0, 10)}.csv`;
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);
@@ -118,55 +119,38 @@ export function exportResultsAsCsv(
 export function exportResultsAsPdf(
   semesterLabel: string,
   subjects: SubjectDefinition[],
-  summary: CpaSummary,
-  gradingScale: GradingScaleConfig
+  summary: ScpaSummary
 ): void {
   const doc = new jsPDF({ orientation: 'landscape', unit: 'pt', format: 'a4' });
 
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(16);
   doc.setTextColor(15, 23, 42);
-  doc.text('R25 C25 — II Year Semester GPA / CPA Report', 40, 42);
+  doc.text('R25 C25 — II Year Semester SCPA Report', 40, 42);
 
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(10);
   doc.setTextColor(71, 85, 105);
   doc.text(
-    `${semesterLabel}  |  Generated: ${new Date().toLocaleString()}`,
+    `${semesterLabel}  |  Generated: ${new Date().toLocaleString()}  |  Subject Grade = Score / Max Marks`,
     40,
     60
-  );
-
-  doc.setFontSize(9.5);
-  doc.setTextColor(
-    gradingScale.isOfficialConfigured ? 22 : 180,
-    gradingScale.isOfficialConfigured ? 101 : 83,
-    gradingScale.isOfficialConfigured ? 52 : 9
-  );
-  doc.text(
-    gradingScale.isOfficialConfigured
-      ? `Grading Scale: ${gradingScale.scaleName} (Marked Official)`
-      : 'Notice: Using Example Grading Scale — Official college grading boundaries have not been confirmed.',
-    40,
-    76
   );
 
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(11);
   doc.setTextColor(30, 41, 59);
-  const cpaText =
-    summary.cpa !== null
-      ? `${summary.cpa.toFixed(2)} / ${summary.maxPossibleGradePoint}`
-      : 'Incomplete';
+  const scpaText =
+    summary.scpa !== null ? formatDecimal(summary.scpa, 2, 4) : 'Incomplete';
   const pctText =
     summary.creditWeightedPercentage !== null
-      ? `${summary.creditWeightedPercentage.toFixed(2)}%`
+      ? `${formatDecimal(summary.creditWeightedPercentage, 2, 2)}%`
       : 'N/A';
 
   doc.text(
-    `Final CPA: ${cpaText}    |    Completed Credits: ${summary.completedCredits}    |    Weighted Grade Points: ${summary.totalWeightedGradePoints}    |    Credit-Weighted Marks %: ${pctText}`,
+    `Final SCPA: ${scpaText}    |    Completed Credits: ${summary.completedCredits}    |    Total Weighted Grades: ${formatDecimal(summary.totalWeightedGrades, 2, 4)}    |    Equivalent %: ${pctText}`,
     40,
-    98
+    84
   );
 
   const tableBody = subjects.map((subj) => {
@@ -175,13 +159,13 @@ export function exportResultsAsPdf(
       subj.pattern === 'B'
         ? 'N/A'
         : subj.pattern === 'C'
-          ? `${r.external ?? '—'}/80 (${r.scaledExternalOutOf25 ?? '—'}/25)`
+          ? `${r.external ?? '—'}/80 (${r.scaledExternalOutOf25 !== null ? formatDecimal(r.scaledExternalOutOf25, 2, 4) : '—'}/25)`
           : `${r.external ?? '—'}/80`;
     const pracDisplay =
       subj.pattern === 'A'
         ? 'N/A'
         : subj.pattern === 'C'
-          ? `${r.practical ?? '—'}/40 (${r.scaledPracticalOutOf15 ?? '—'}/15)`
+          ? `${r.practical ?? '—'}/40 (${r.scaledPracticalOutOf15 !== null ? formatDecimal(r.scaledPracticalOutOf15, 2, 4) : '—'}/15)`
           : `${r.practical ?? '—'}/40`;
 
     return [
@@ -192,16 +176,16 @@ export function exportResultsAsPdf(
       r.internal !== null ? `${r.internal}/60` : '—',
       extDisplay,
       pracDisplay,
-      r.finalScore !== null ? `${r.finalScore}/${r.maxScore}` : 'Incomplete',
-      r.percentage !== null ? `${r.percentage}%` : '—',
-      r.gradeLetter ?? '—',
-      r.gradePoint !== null ? String(r.gradePoint) : '—',
-      r.weightedGradePoints !== null ? String(r.weightedGradePoints) : '—',
+      r.finalScore !== null
+        ? `${formatDecimal(r.finalScore, 2, 4)}/${r.maxScore}`
+        : 'Incomplete',
+      r.subjectGrade !== null ? formatDecimal(r.subjectGrade, 2, 4) : '—',
+      r.weightedGrade !== null ? formatDecimal(r.weightedGrade, 2, 4) : '—',
     ];
   });
 
   autoTable(doc, {
-    startY: 112,
+    startY: 100,
     head: [
       [
         'Code',
@@ -212,24 +196,22 @@ export function exportResultsAsPdf(
         'External (Scaled)',
         'Practical (Scaled)',
         'Score',
-        '%',
-        'Grade',
-        'GP',
-        'GP×Cr',
+        'Subject Grade',
+        'Grade × Cr',
       ],
     ],
     body: tableBody,
     theme: 'grid',
-    styles: { fontSize: 8, cellPadding: 4, textColor: [30, 41, 59] },
+    styles: { fontSize: 8.5, cellPadding: 4.5, textColor: [30, 41, 59] },
     headStyles: {
       fillColor: [79, 70, 229],
       textColor: [255, 255, 255],
       fontStyle: 'bold',
     },
     columnStyles: {
-      1: { cellWidth: 165 },
+      1: { cellWidth: 180 },
     },
   });
 
-  doc.save(`R25-C25-GPA-Report-${new Date().toISOString().slice(0, 10)}.pdf`);
+  doc.save(`R25-C25-SCPA-Report-${new Date().toISOString().slice(0, 10)}.pdf`);
 }
