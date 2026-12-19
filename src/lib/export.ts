@@ -30,14 +30,11 @@ export function exportResultsAsCsv(
     'Credits',
     'Internal (/60)',
     'External (/80)',
-    'Scaled External (/25)',
+    'Scaled External',
     'Practical (/40)',
     'Scaled Practical (/15)',
-    'Combined (/140)',
-    'Final Score',
-    'Max Score',
-    'Subject Grade (Marks / Max)',
-    'Percentage (%)',
+    'Final Total (/100)',
+    'Subject Grade (Total / 100)',
     'Weighted Grade (Grade × Credits)',
     'Status',
   ];
@@ -50,6 +47,16 @@ export function exportResultsAsCsv(
         ? `Incomplete (${r.missingFields.join(', ') || 'Invalid input'})`
         : 'Credits Unconfirmed';
 
+    const scaledExtDisplay =
+      r.scaledExternal !== null && r.scaledExternalMax !== null
+        ? `${formatDecimal(r.scaledExternal, 2, 4)} / ${r.scaledExternalMax}`
+        : 'N/A';
+
+    const scaledPracDisplay =
+      r.scaledPractical !== null && r.scaledPracticalMax !== null
+        ? `${formatDecimal(r.scaledPractical, 2, 4)} / ${r.scaledPracticalMax}`
+        : 'N/A';
+
     return [
       subj.code,
       subj.name,
@@ -58,18 +65,11 @@ export function exportResultsAsCsv(
       subj.credits ?? 'Unconfirmed',
       r.internal,
       r.external ?? 'N/A',
-      r.scaledExternalOutOf25 !== null
-        ? formatDecimal(r.scaledExternalOutOf25, 2, 4)
-        : 'N/A',
+      scaledExtDisplay,
       r.practical ?? 'N/A',
-      r.scaledPracticalOutOf15 !== null
-        ? formatDecimal(r.scaledPracticalOutOf15, 2, 4)
-        : 'N/A',
-      r.combinedOriginalOutOf140 ?? 'N/A',
+      scaledPracDisplay,
       r.finalScore !== null ? formatDecimal(r.finalScore, 2, 4) : '',
-      r.maxScore,
       r.subjectGrade !== null ? formatDecimal(r.subjectGrade, 2, 4) : '',
-      r.percentage !== null ? formatDecimal(r.percentage, 2, 2) : '',
       r.weightedGrade !== null ? formatDecimal(r.weightedGrade, 2, 4) : '',
       status,
     ];
@@ -132,7 +132,7 @@ export function exportResultsAsPdf(
   doc.setFontSize(10);
   doc.setTextColor(71, 85, 105);
   doc.text(
-    `${semesterLabel}  |  Generated: ${new Date().toLocaleString()}  |  Subject Grade = Score / Max Marks`,
+    `${semesterLabel}  |  Generated: ${new Date().toLocaleString()}  |  Subject Grade = Final Total / 100`,
     40,
     60
   );
@@ -158,26 +158,26 @@ export function exportResultsAsPdf(
     const extDisplay =
       subj.pattern === 'B'
         ? 'N/A'
-        : subj.pattern === 'C'
-          ? `${r.external ?? '—'}/80 (${r.scaledExternalOutOf25 !== null ? formatDecimal(r.scaledExternalOutOf25, 2, 4) : '—'}/25)`
-          : `${r.external ?? '—'}/80`;
+        : r.external !== null
+          ? `${r.external}/80 (${r.scaledExternal !== null ? formatDecimal(r.scaledExternal, 2, 4) : '—'}/${r.scaledExternalMax})`
+          : '—';
     const pracDisplay =
       subj.pattern === 'A'
         ? 'N/A'
         : subj.pattern === 'C'
-          ? `${r.practical ?? '—'}/40 (${r.scaledPracticalOutOf15 !== null ? formatDecimal(r.scaledPracticalOutOf15, 2, 4) : '—'}/15)`
+          ? `${r.practical ?? '—'}/40 (${r.scaledPractical !== null ? formatDecimal(r.scaledPractical, 2, 4) : '—'}/15)`
           : `${r.practical ?? '—'}/40`;
 
     return [
       subj.code,
       subj.alias ? `${subj.name} (${subj.alias})` : subj.name,
-      `Cat ${subj.pattern}`,
+      `Pat ${subj.pattern === 'A' ? '1' : subj.pattern === 'B' ? '2' : '3'}`,
       subj.credits !== null ? String(subj.credits) : 'Unconfirmed',
       r.internal !== null ? `${r.internal}/60` : '—',
       extDisplay,
       pracDisplay,
       r.finalScore !== null
-        ? `${formatDecimal(r.finalScore, 2, 4)}/${r.maxScore}`
+        ? `${formatDecimal(r.finalScore, 2, 4)}/100`
         : 'Incomplete',
       r.subjectGrade !== null ? formatDecimal(r.subjectGrade, 2, 4) : '—',
       r.weightedGrade !== null ? formatDecimal(r.weightedGrade, 2, 4) : '—',
@@ -190,12 +190,12 @@ export function exportResultsAsPdf(
       [
         'Code',
         'Subject',
-        'Cat',
+        'Pattern',
         'Cr',
         'Internal',
         'External (Scaled)',
         'Practical (Scaled)',
-        'Score',
+        'Final Total',
         'Subject Grade',
         'Grade × Cr',
       ],

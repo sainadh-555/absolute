@@ -244,7 +244,7 @@ export function SubjectCard({
               }
               className="w-full rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs font-medium text-slate-800 outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
             >
-              <option value="A">Pattern 1 (Cat A) — No Practical (/40)</option>
+              <option value="A">Pattern 1 (Cat A) — No Practical (/100)</option>
               <option value="B">Pattern 2 (Cat B) — No External (/100)</option>
               <option value="C">Pattern 3 (Cat C) — Ext + Prac (/100)</option>
             </select>
@@ -302,20 +302,22 @@ export function SubjectCard({
           {subject.pattern === 'A' && (
             <div className="flex flex-wrap items-center justify-between gap-2 text-slate-600 dark:text-slate-300">
               <span>
-                Combined:{' '}
+                Int:{' '}
                 <strong className="font-mono-num text-slate-900 dark:text-white">
-                  {result.combinedOriginalOutOf140 !== null
-                    ? `${result.combinedOriginalOutOf140} / 140`
-                    : '— / 140'}
+                  {result.internal ?? '—'}/60
                 </strong>
               </span>
               <span>
-                Scaled (×40/140):{' '}
+                Ext Scaled:{' '}
                 <strong className="font-mono-num text-sky-700 dark:text-sky-300">
-                  {result.finalScore !== null
-                    ? `${formatDecimal(result.finalScore, 2, 4)} / 40`
-                    : '— / 40'}
-                </strong>
+                  {result.scaledExternal !== null
+                    ? formatDecimal(result.scaledExternal, 2, 4)
+                    : '—'}
+                  /40
+                </strong>{' '}
+                <span className="text-[11px] text-slate-400">
+                  (from {result.external ?? '—'}/80)
+                </span>
               </span>
             </div>
           )}
@@ -345,8 +347,8 @@ export function SubjectCard({
               <span>
                 Ext Scaled:{' '}
                 <strong className="font-mono-num text-indigo-700 dark:text-indigo-300">
-                  {result.scaledExternalOutOf25 !== null
-                    ? formatDecimal(result.scaledExternalOutOf25, 2, 4)
+                  {result.scaledExternal !== null
+                    ? formatDecimal(result.scaledExternal, 2, 4)
                     : '—'}
                   /25
                 </strong>
@@ -354,8 +356,8 @@ export function SubjectCard({
               <span>
                 Prac Scaled:{' '}
                 <strong className="font-mono-num text-indigo-700 dark:text-indigo-300">
-                  {result.scaledPracticalOutOf15 !== null
-                    ? formatDecimal(result.scaledPracticalOutOf15, 2, 4)
+                  {result.scaledPractical !== null
+                    ? formatDecimal(result.scaledPractical, 2, 4)
                     : '—'}
                   /15
                 </strong>

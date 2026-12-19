@@ -41,16 +41,17 @@ export interface SubjectCalculationResult {
   external: number | null;
   practical: number | null;
 
-  // Category-specific conversions (kept unrounded internally for precision)
-  combinedOriginalOutOf140: number | null; // Category A only
-  scaledExternalOutOf25: number | null; // Category C only
-  scaledPracticalOutOf15: number | null; // Category C only
+  // Pattern-specific scaled components (kept unrounded internally for precision)
+  scaledExternal: number | null; // Pattern 1: /40, Pattern 3: /25, Pattern 2: null
+  scaledExternalMax: 40 | 25 | null;
+  scaledPractical: number | null; // Pattern 3: /15, Pattern 1 & 2: null
+  scaledPracticalMax: 15 | null;
 
-  // Scores and direct Subject Grade (no grade points or letter grades)
-  maxScore: 40 | 100;
-  finalScore: number | null; // unrounded exact value
-  subjectGrade: number | null; // exact: finalScore / maxScore (e.g. Total / 100)
-  percentage: number | null; // exact: subjectGrade * 100
+  // Final total out of 100 and direct decimal Subject Grade
+  maxScore: 100;
+  finalScore: number | null; // unrounded exact value out of 100
+  subjectGrade: number | null; // exact: finalScore / 100
+  percentage: number | null; // exact: finalScore (since maxScore = 100)
 
   // SCPA contribution (unrounded exact value)
   weightedGrade: number | null; // subjectGrade * credits
@@ -83,7 +84,7 @@ export const PATTERN_METADATA: Record<
     shortTitle: string;
     title: string;
     description: string;
-    maxScore: 40 | 100;
+    maxScore: 100;
     formulaText: string;
     usesInternal: boolean;
     usesExternal: boolean;
@@ -92,20 +93,20 @@ export const PATTERN_METADATA: Record<
 > = {
   A: {
     code: 'A',
-    shortTitle: 'Pattern 1 (Cat A)',
-    title: 'No Practical Exam',
-    description: 'Internal (60) + External (80) → Scaled from 140 to 40',
-    maxScore: 40,
-    formulaText: '((Internal + External) / 140) × 40',
+    shortTitle: 'Pattern 1',
+    title: 'Internal + External (No Practical)',
+    description: 'Internal (60) + Scaled External (80→40) → Total 100',
+    maxScore: 100,
+    formulaText: 'Internal + (External / 80 × 40)',
     usesInternal: true,
     usesExternal: true,
     usesPractical: false,
   },
   B: {
     code: 'B',
-    shortTitle: 'Pattern 2 (Cat B)',
-    title: 'No External Exam',
-    description: 'Internal (60) + Practical (40) → Direct Total out of 100',
+    shortTitle: 'Pattern 2',
+    title: 'Internal + Practical (No External)',
+    description: 'Internal (60) + Practical (40) → Total 100',
     maxScore: 100,
     formulaText: 'Internal + Practical',
     usesInternal: true,
@@ -114,10 +115,10 @@ export const PATTERN_METADATA: Record<
   },
   C: {
     code: 'C',
-    shortTitle: 'Pattern 3 (Cat C)',
-    title: 'External + Practical',
+    shortTitle: 'Pattern 3',
+    title: 'Internal + External + Practical',
     description:
-      'Internal (60) + Scaled External (80→25) + Scaled Practical (40→15)',
+      'Internal (60) + Scaled External (80→25) + Scaled Practical (40→15) → Total 100',
     maxScore: 100,
     formulaText: 'Internal + (External / 80 × 25) + (Practical / 40 × 15)',
     usesInternal: true,
@@ -255,15 +256,17 @@ export function calculateSubjectResult(
   const isMarksComplete = requiredMarksPresent && !markErrorsExist;
   const isValid = !markErrorsExist && !creditErr;
 
-  let combinedOriginalOutOf140: number | null = null;
-  let scaledExternalOutOf25: number | null = null;
-  let scaledPracticalOutOf15: number | null = null;
+  let scaledExternal: number | null = null;
+  let scaledExternalMax: 40 | 25 | null = null;
+  let scaledPractical: number | null = null;
+  let scaledPracticalMax: 15 | null = null;
   let finalScore: number | null = null;
 
   if (isMarksComplete) {
     if (subject.pattern === 'A' && internal !== null && external !== null) {
-      combinedOriginalOutOf140 = internal + external;
-      finalScore = (combinedOriginalOutOf140 / 140) * 40;
+      scaledExternalMax = 40;
+      scaledExternal = (external / 80) * 40;
+      finalScore = internal + scaledExternal;
     } else if (
       subject.pattern === 'B' &&
       internal !== null &&
@@ -276,14 +279,16 @@ export function calculateSubjectResult(
       external !== null &&
       practical !== null
     ) {
-      scaledExternalOutOf25 = (external / 80) * 25;
-      scaledPracticalOutOf15 = (practical / 40) * 15;
-      finalScore = internal + scaledExternalOutOf25 + scaledPracticalOutOf15;
+      scaledExternalMax = 25;
+      scaledExternal = (external / 80) * 25;
+      scaledPracticalMax = 15;
+      scaledPractical = (practical / 40) * 15;
+      finalScore = internal + scaledExternal + scaledPractical;
     }
   }
 
-  // Keep full decimal precision without intermediate rounding
-  const subjectGrade = finalScore !== null ? finalScore / maxScore : null;
+  // Subject Grade = Final Total Marks / 100 (full decimal precision)
+  const subjectGrade = finalScore !== null ? finalScore / 100 : null;
   const percentage = subjectGrade !== null ? subjectGrade * 100 : null;
 
   const isEligibleForScpa =
@@ -309,9 +314,10 @@ export function calculateSubjectResult(
     internal,
     external: meta.usesExternal ? external : null,
     practical: meta.usesPractical ? practical : null,
-    combinedOriginalOutOf140,
-    scaledExternalOutOf25,
-    scaledPracticalOutOf15,
+    scaledExternal,
+    scaledExternalMax,
+    scaledPractical,
+    scaledPracticalMax,
     maxScore,
     finalScore,
     subjectGrade,

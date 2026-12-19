@@ -95,17 +95,17 @@ export function ResultsTable({ subjects, summary }: ResultsTableProps) {
                     ) : r.external !== null ? (
                       <div>
                         <span>{r.external}/80</span>
-                        {subj.pattern === 'C' &&
-                          r.scaledExternalOutOf25 !== null && (
-                            <div className="text-[10px] text-indigo-600 dark:text-indigo-400">
-                              → {formatDecimal(r.scaledExternalOutOf25, 2, 4)}
-                              /25
-                            </div>
-                          )}
-                        {subj.pattern === 'A' &&
-                          r.combinedOriginalOutOf140 !== null && (
-                            <div className="text-[10px] text-sky-600 dark:text-sky-400">
-                              Comb: {r.combinedOriginalOutOf140}/140
+                        {r.scaledExternal !== null &&
+                          r.scaledExternalMax !== null && (
+                            <div
+                              className={`text-[10px] ${
+                                subj.pattern === 'A'
+                                  ? 'text-sky-600 dark:text-sky-400'
+                                  : 'text-indigo-600 dark:text-indigo-400'
+                              }`}
+                            >
+                              → {formatDecimal(r.scaledExternal, 2, 4)}/
+                              {r.scaledExternalMax}
                             </div>
                           )}
                       </div>
@@ -120,11 +120,11 @@ export function ResultsTable({ subjects, summary }: ResultsTableProps) {
                     ) : r.practical !== null ? (
                       <div>
                         <span>{r.practical}/40</span>
-                        {subj.pattern === 'C' &&
-                          r.scaledPracticalOutOf15 !== null && (
+                        {r.scaledPractical !== null &&
+                          r.scaledPracticalMax !== null && (
                             <div className="text-[10px] text-indigo-600 dark:text-indigo-400">
-                              → {formatDecimal(r.scaledPracticalOutOf15, 2, 4)}
-                              /15
+                              → {formatDecimal(r.scaledPractical, 2, 4)}/
+                              {r.scaledPracticalMax}
                             </div>
                           )}
                       </div>

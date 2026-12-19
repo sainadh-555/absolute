@@ -304,7 +304,7 @@ export function App() {
                 Subjects &amp; Marks Entry
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Subject Grade = Subject Score ÷ Max Score (with full decimal
+                Subject Grade = Final Total ÷ 100 (preserving decimal
                 precision). Data saves automatically to your browser.
               </p>
             </div>

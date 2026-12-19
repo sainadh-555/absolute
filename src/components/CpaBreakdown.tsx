@@ -138,7 +138,7 @@ export function CpaBreakdown({ summary }: CpaBreakdownProps) {
                 </p>
                 <p className="mt-1 text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
                   Direct credit-weighted grade calculation using exact decimal
-                  precision (Subject Grade = Subject Score ÷ Max Score).
+                  precision (Subject Grade = Final Total ÷ 100).
                 </p>
               </div>
             </div>

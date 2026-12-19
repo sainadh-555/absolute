@@ -1,6 +1,6 @@
 # R25 C25 II Year SCPA Calculator
 
-A modern, accurate SCPA calculator built specifically for the **R25 C25 II Year** curriculum, implementing exact subject-wise examination pattern conversions, direct decimal subject grades (`Total / Max Score`), credit-weighted SCPA breakdown, and CSV/PDF export.
+A modern, accurate SCPA calculator built specifically for the **R25 C25 II Year** curriculum, implementing exact subject-wise examination pattern conversions, direct decimal subject grades (`Final Total / 100`), credit-weighted SCPA breakdown, and CSV/PDF export.
 
 ## Curriculum & Examination Patterns
 
@@ -16,14 +16,14 @@ A modern, accurate SCPA calculator built specifically for the **R25 C25 II Year*
 | Network Theory | NTTHE | `25EC205` | 4 | Pattern 1 (Cat A) |
 | Artificial Intelligence Tools and Lab Skills | AITLS | `AITLS` | 1 | Pattern 2 (Cat B) |
 
-### Pattern Conversion Rules
-- **Pattern 1 (Category A — No Practical Exam):** `Score = ((Internal + External) / 140) × 40` (Max `40`)
-- **Pattern 2 (Category B — No External Exam):** `Score = Internal + Practical` (Max `100`)
-- **Pattern 3 (Category C — External + Practical):** `Score = Internal + (External / 80) × 25 + (Practical / 40) × 15` (Max `100`)
+### Pattern Conversion Rules (All Out of 100)
+- **Pattern 1 (PTARP, NTTHE — No Practical):** `Final Total = Internal + (External / 80 × 40)` (Max `100`)
+- **Pattern 2 (DTEO, AITLS — No External):** `Final Total = Internal + Practical` (Max `100`)
+- **Pattern 3 (All Other Subjects — External + Practical):** `Final Total = Internal + (External / 80 × 25) + (Practical / 40 × 15)` (Max `100`)
 
 ### Direct Subject Grade & SCPA Formula
 ```text
-Subject Grade = Total Subject Score / Max Subject Score  (e.g., 85 / 100 = 0.85)
+Subject Grade = Final Total / 100  (e.g., 87 / 100 = 0.87)
 SCPA = Σ (Subject Grade × Subject Credits) / Σ (Subject Credits)
 ```
 

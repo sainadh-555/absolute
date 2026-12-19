@@ -179,8 +179,7 @@ export function AddSubjectModal({ onClose, onAdd }: AddSubjectModalProps) {
             className="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900 outline-none focus:border-indigo-500 focus:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-white"
           >
             <option value="A">
-              Pattern 1 (Cat A) — No Practical Exam (Int 60 + Ext 80 → Scaled to
-              40)
+              Pattern 1 (Cat A) — No Practical Exam (Int 60 + Ext 80→40 = 100)
             </option>
             <option value="B">
               Pattern 2 (Cat B) — No External Exam (Int 60 + Prac 40 → Total
