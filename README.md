@@ -1,6 +1,6 @@
 # R25 C25 II Year GPA / CPA Calculator
 
-A modern, accurate GPA/CPA calculator built specifically for the **R25 C25 II Year** curriculum, implementing exact subject-wise examination pattern conversions, configurable TA marks, editable grading boundaries, credit-weighted CPA breakdown, and CSV/PDF export.
+A modern, accurate GPA/CPA calculator built specifically for the **R25 C25 II Year** curriculum, implementing exact subject-wise examination pattern conversions, editable grading boundaries, credit-weighted CPA breakdown, and CSV/PDF export.
 
 ## Curriculum & Examination Patterns
 

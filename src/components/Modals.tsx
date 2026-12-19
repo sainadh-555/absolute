@@ -5,8 +5,6 @@ import {
   type ExamPattern,
   type GradeRule,
   type GradingScaleConfig,
-  type TaCalculationMethod,
-  type TaConfig,
 } from '../lib/calculator';
 import { createDefaultGradingScale } from '../lib/curriculum';
 
@@ -97,7 +95,9 @@ export function AddSubjectModal({ onClose, onAdd }: AddSubjectModalProps) {
     if (creditsRaw.trim() !== '') {
       const n = Number(creditsRaw);
       if (!Number.isFinite(n) || n <= 0 || n > 20) {
-        setError('Credits must be between 0.5 and 20 (or leave blank to confirm later).');
+        setError(
+          'Credits must be between 0.5 and 20 (or leave blank to confirm later).'
+        );
         return;
       }
       parsedCredits = n;
@@ -216,136 +216,6 @@ export function AddSubjectModal({ onClose, onAdd }: AddSubjectModalProps) {
           >
             <Plus className="h-4 w-4" />
             Add Subject
-          </button>
-        </div>
-      </form>
-    </ModalShell>
-  );
-}
-
-/* -------------------------------------------------------------------------- */
-/* TA Configuration Modal                                                     */
-/* -------------------------------------------------------------------------- */
-
-interface TaConfigModalProps {
-  taConfig: TaConfig;
-  onSave: (next: TaConfig) => void;
-  onClose: () => void;
-}
-
-export function TaConfigModal({
-  taConfig,
-  onSave,
-  onClose,
-}: TaConfigModalProps) {
-  const [maxMarks, setMaxMarks] = useState(String(taConfig.maxMarks));
-  const [method, setMethod] = useState<TaCalculationMethod>(taConfig.method);
-  const [error, setError] = useState<string | null>(null);
-
-  const handleSave = (e: React.FormEvent) => {
-    e.preventDefault();
-    const num = Number(maxMarks);
-    if (!Number.isFinite(num) || num <= 0 || num > 100) {
-      setError('TA maximum marks must be between 1 and 100.');
-      return;
-    }
-    onSave({ maxMarks: num, method });
-    onClose();
-  };
-
-  return (
-    <ModalShell
-      title="TA Marks Configuration"
-      subtitle="Configure optional Teacher Assessment (TA) maximum and score contribution method"
-      onClose={onClose}
-    >
-      <form onSubmit={handleSave} className="space-y-4">
-        <div>
-          <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
-            Maximum TA Marks
-          </label>
-          <input
-            type="number"
-            min="1"
-            max="100"
-            step="1"
-            value={maxMarks}
-            onChange={(e) => setMaxMarks(e.target.value)}
-            className="font-mono-num mt-1 w-32 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900 outline-none focus:border-indigo-500 focus:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-          />
-        </div>
-
-        <div className="space-y-2.5">
-          <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-            TA Calculation Method
-          </p>
-
-          {(
-            [
-              {
-                value: 'separate',
-                title: 'Separate Display Only (Default)',
-                desc: 'Shows TA marks and percentage separately without modifying the subject maximum score (40 or 100).',
-              },
-              {
-                value: 'capped_additive',
-                title: 'Additive (Capped at Subject Max)',
-                desc: 'Adds TA to the base score and caps strictly at the subject max (min(MaxScore, BaseScore + TA)).',
-              },
-              {
-                value: 'normalized_blend',
-                title: 'Normalized Blend into Subject Max',
-                desc: 'Rescales ((BaseScore + TA) ÷ (MaxScore + TAMax)) × MaxScore so TA contributes proportionally within 40 or 100.',
-              },
-            ] as const
-          ).map((opt) => (
-            <label
-              key={opt.value}
-              className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3 transition ${
-                method === opt.value
-                  ? 'border-indigo-500 bg-indigo-50/50 dark:border-indigo-400 dark:bg-indigo-950/30'
-                  : 'border-slate-200 hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-800/40'
-              }`}
-            >
-              <input
-                type="radio"
-                name="taMethod"
-                value={opt.value}
-                checked={method === opt.value}
-                onChange={() => setMethod(opt.value)}
-                className="mt-0.5 accent-indigo-600"
-              />
-              <div>
-                <div className="text-xs font-bold text-slate-900 dark:text-white">
-                  {opt.title}
-                </div>
-                <div className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
-                  {opt.desc}
-                </div>
-              </div>
-            </label>
-          ))}
-        </div>
-
-        {error && (
-          <p className="text-xs font-medium text-rose-600 dark:text-rose-400">
-            {error}
-          </p>
-        )}
-
-        <div className="flex justify-end gap-2 pt-2">
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
-          >
-            Cancel
-          </button>
-          <button
-            type="submit"
-            className="rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700"
-          >
-            Apply TA Settings
           </button>
         </div>
       </form>
@@ -630,7 +500,7 @@ export function ResetConfirmModal({
   return (
     <ModalShell
       title="Reset All Data?"
-      subtitle="This clears all entered marks, custom subjects, TA settings, and grading scale changes from local storage."
+      subtitle="This clears all entered marks, custom subjects, and grading scale changes from local storage."
       onClose={onClose}
       maxWidthClass="max-w-md"
     >

@@ -1,8 +1,4 @@
-import type {
-  GradingScaleConfig,
-  SubjectDefinition,
-  TaConfig,
-} from './calculator';
+import type { GradingScaleConfig, SubjectDefinition } from './calculator';
 
 export type SemesterId = 'sem3' | 'sem4';
 
@@ -36,7 +32,7 @@ export function createDefaultSem3Subjects(): SubjectDefinition[] {
       pattern: 'A',
       isPredefined: true,
       creditsConfirmedInPdf: true,
-      marks: { internal: null, external: null, practical: null, ta: null },
+      marks: { internal: null, external: null, practical: null },
     },
     {
       id: '25EC201',
@@ -46,7 +42,7 @@ export function createDefaultSem3Subjects(): SubjectDefinition[] {
       pattern: 'C',
       isPredefined: true,
       creditsConfirmedInPdf: true,
-      marks: { internal: null, external: null, practical: null, ta: null },
+      marks: { internal: null, external: null, practical: null },
     },
     {
       id: '25CS201',
@@ -56,7 +52,7 @@ export function createDefaultSem3Subjects(): SubjectDefinition[] {
       pattern: 'C',
       isPredefined: true,
       creditsConfirmedInPdf: true,
-      marks: { internal: null, external: null, practical: null, ta: null },
+      marks: { internal: null, external: null, practical: null },
     },
     {
       id: '25EC202',
@@ -67,7 +63,7 @@ export function createDefaultSem3Subjects(): SubjectDefinition[] {
       pattern: 'B',
       isPredefined: true,
       creditsConfirmedInPdf: true,
-      marks: { internal: null, external: null, practical: null, ta: null },
+      marks: { internal: null, external: null, practical: null },
     },
     {
       id: '25EC203',
@@ -77,7 +73,7 @@ export function createDefaultSem3Subjects(): SubjectDefinition[] {
       pattern: 'C',
       isPredefined: true,
       creditsConfirmedInPdf: true,
-      marks: { internal: null, external: null, practical: null, ta: null },
+      marks: { internal: null, external: null, practical: null },
     },
     {
       id: '25EC204',
@@ -87,7 +83,7 @@ export function createDefaultSem3Subjects(): SubjectDefinition[] {
       pattern: 'C',
       isPredefined: true,
       creditsConfirmedInPdf: true,
-      marks: { internal: null, external: null, practical: null, ta: null },
+      marks: { internal: null, external: null, practical: null },
     },
     {
       id: '25EC205',
@@ -98,7 +94,7 @@ export function createDefaultSem3Subjects(): SubjectDefinition[] {
       pattern: 'A',
       isPredefined: true,
       creditsConfirmedInPdf: true,
-      marks: { internal: null, external: null, practical: null, ta: null },
+      marks: { internal: null, external: null, practical: null },
     },
     {
       id: 'AITLS',
@@ -109,20 +105,13 @@ export function createDefaultSem3Subjects(): SubjectDefinition[] {
       pattern: 'B',
       isPredefined: true,
       creditsConfirmedInPdf: false,
-      marks: { internal: null, external: null, practical: null, ta: null },
+      marks: { internal: null, external: null, practical: null },
     },
   ];
 }
 
 export function createDefaultSem4Subjects(): SubjectDefinition[] {
   return [];
-}
-
-export function createDefaultTaConfig(): TaConfig {
-  return {
-    maxMarks: 10,
-    method: 'separate',
-  };
 }
 
 export function createDefaultGradingScale(): GradingScaleConfig {

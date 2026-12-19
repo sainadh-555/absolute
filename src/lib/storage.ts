@@ -1,13 +1,8 @@
-import type {
-  GradingScaleConfig,
-  SubjectDefinition,
-  TaConfig,
-} from './calculator';
+import type { GradingScaleConfig, SubjectDefinition } from './calculator';
 import {
   createDefaultGradingScale,
   createDefaultSem3Subjects,
   createDefaultSem4Subjects,
-  createDefaultTaConfig,
   type SemesterId,
 } from './curriculum';
 
@@ -19,9 +14,54 @@ export interface PersistedAppState {
   version: 1;
   activeSemester: SemesterId;
   semesters: Record<SemesterId, SubjectDefinition[]>;
-  taConfig: TaConfig;
   gradingScale: GradingScaleConfig;
   theme: ThemeMode;
+}
+
+function normalizeMark(val: unknown): number | null {
+  return typeof val === 'number' && Number.isFinite(val) ? val : null;
+}
+
+function sanitizeSubjects(
+  rawSubjects: unknown,
+  fallback: SubjectDefinition[]
+): SubjectDefinition[] {
+  if (!Array.isArray(rawSubjects)) {
+    return fallback;
+  }
+
+  return rawSubjects
+    .filter((item): item is Record<string, unknown> =>
+      Boolean(item && typeof item === 'object')
+    )
+    .map((item) => {
+      const rawMarks =
+        item.marks && typeof item.marks === 'object'
+          ? (item.marks as Record<string, unknown>)
+          : {};
+
+      return {
+        id: typeof item.id === 'string' ? item.id : `subj-${Date.now()}`,
+        name: typeof item.name === 'string' ? item.name : 'Untitled Subject',
+        alias: typeof item.alias === 'string' ? item.alias : undefined,
+        code: typeof item.code === 'string' ? item.code : '',
+        credits:
+          typeof item.credits === 'number' && Number.isFinite(item.credits)
+            ? item.credits
+            : null,
+        pattern:
+          item.pattern === 'A' || item.pattern === 'B' || item.pattern === 'C'
+            ? item.pattern
+            : 'C',
+        isPredefined: Boolean(item.isPredefined),
+        creditsConfirmedInPdf: Boolean(item.creditsConfirmedInPdf),
+        marks: {
+          internal: normalizeMark(rawMarks.internal),
+          external: normalizeMark(rawMarks.external),
+          practical: normalizeMark(rawMarks.practical),
+        },
+      };
+    });
 }
 
 export function getInitialTheme(): ThemeMode {
@@ -41,7 +81,6 @@ export function createDefaultAppState(): PersistedAppState {
       sem3: createDefaultSem3Subjects(),
       sem4: createDefaultSem4Subjects(),
     },
-    taConfig: createDefaultTaConfig(),
     gradingScale: createDefaultGradingScale(),
     theme: getInitialTheme(),
   };
@@ -59,32 +98,31 @@ export function loadPersistedState(): PersistedAppState {
       return fallback;
     }
 
-    const parsed = JSON.parse(raw) as Partial<PersistedAppState>;
+    const parsed = JSON.parse(raw) as Record<string, unknown>;
     if (!parsed || parsed.version !== 1) {
       return fallback;
     }
 
+    const rawSemesters =
+      parsed.semesters && typeof parsed.semesters === 'object'
+        ? (parsed.semesters as Record<string, unknown>)
+        : {};
+
+    const rawScale =
+      parsed.gradingScale && typeof parsed.gradingScale === 'object'
+        ? (parsed.gradingScale as GradingScaleConfig)
+        : null;
+
     return {
       version: 1,
-      activeSemester:
-        parsed.activeSemester === 'sem4' ? 'sem4' : 'sem3',
+      activeSemester: parsed.activeSemester === 'sem4' ? 'sem4' : 'sem3',
       semesters: {
-        sem3: Array.isArray(parsed.semesters?.sem3)
-          ? parsed.semesters.sem3
-          : fallback.semesters.sem3,
-        sem4: Array.isArray(parsed.semesters?.sem4)
-          ? parsed.semesters.sem4
-          : fallback.semesters.sem4,
+        sem3: sanitizeSubjects(rawSemesters.sem3, fallback.semesters.sem3),
+        sem4: sanitizeSubjects(rawSemesters.sem4, fallback.semesters.sem4),
       },
-      taConfig:
-        parsed.taConfig &&
-        typeof parsed.taConfig.maxMarks === 'number' &&
-        parsed.taConfig.maxMarks > 0
-          ? parsed.taConfig
-          : fallback.taConfig,
       gradingScale:
-        parsed.gradingScale && Array.isArray(parsed.gradingScale.rules)
-          ? parsed.gradingScale
+        rawScale && Array.isArray(rawScale.rules)
+          ? rawScale
           : fallback.gradingScale,
       theme: parsed.theme === 'dark' ? 'dark' : 'light',
     };

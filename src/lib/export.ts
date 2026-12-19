@@ -4,7 +4,6 @@ import type {
   CpaSummary,
   GradingScaleConfig,
   SubjectDefinition,
-  TaConfig,
 } from './calculator';
 
 function escapeCsvCell(value: string | number | null | undefined): string {
@@ -22,7 +21,6 @@ export function exportResultsAsCsv(
   semesterLabel: string,
   subjects: SubjectDefinition[],
   summary: CpaSummary,
-  taConfig: TaConfig,
   gradingScale: GradingScaleConfig
 ): void {
   const headers = [
@@ -37,8 +35,6 @@ export function exportResultsAsCsv(
     'Practical (/40)',
     'Scaled Practical (/15)',
     'Combined (/140)',
-    `TA (/${taConfig.maxMarks})`,
-    'TA Score Contribution',
     'Final Score',
     'Max Score',
     'Percentage (%)',
@@ -70,8 +66,6 @@ export function exportResultsAsCsv(
       r.practical ?? 'N/A',
       r.scaledPracticalOutOf15 ?? 'N/A',
       r.combinedOriginalOutOf140 ?? 'N/A',
-      r.ta ?? '',
-      r.taContributionToScore,
       r.finalScore ?? '',
       r.maxScore,
       r.percentage ?? '',
@@ -85,18 +79,23 @@ export function exportResultsAsCsv(
   const footerRows: Array<Array<string | number | null>> = [
     [],
     ['Summary', semesterLabel],
-    ['Completed Subjects', `${summary.completedSubjectsCount} / ${summary.totalSubjectsCount}`],
+    [
+      'Completed Subjects',
+      `${summary.completedSubjectsCount} / ${summary.totalSubjectsCount}`,
+    ],
     ['Completed Credits', summary.completedCredits],
     ['Total Weighted Grade Points', summary.totalWeightedGradePoints],
     ['Final CPA', summary.cpa ?? 'N/A'],
-    ['Credit-Weighted Average Marks (%)', summary.creditWeightedPercentage ?? 'N/A'],
+    [
+      'Credit-Weighted Average Marks (%)',
+      summary.creditWeightedPercentage ?? 'N/A',
+    ],
     [
       'Grading Scale Status',
       gradingScale.isOfficialConfigured
         ? `Configured (${gradingScale.scaleName})`
         : 'Unconfirmed Example Scale',
     ],
-    ['TA Method', `${taConfig.method} (Max: ${taConfig.maxMarks})`],
   ];
 
   const csvContent = [
@@ -120,7 +119,6 @@ export function exportResultsAsPdf(
   semesterLabel: string,
   subjects: SubjectDefinition[],
   summary: CpaSummary,
-  taConfig: TaConfig,
   gradingScale: GradingScaleConfig
 ): void {
   const doc = new jsPDF({ orientation: 'landscape', unit: 'pt', format: 'a4' });
@@ -134,7 +132,7 @@ export function exportResultsAsPdf(
   doc.setFontSize(10);
   doc.setTextColor(71, 85, 105);
   doc.text(
-    `${semesterLabel}  |  Generated: ${new Date().toLocaleString()}  |  TA Max: ${taConfig.maxMarks} (${taConfig.method})`,
+    `${semesterLabel}  |  Generated: ${new Date().toLocaleString()}`,
     40,
     60
   );
@@ -153,7 +151,6 @@ export function exportResultsAsPdf(
     76
   );
 
-  // Summary boxes text line
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(11);
   doc.setTextColor(30, 41, 59);
@@ -195,7 +192,6 @@ export function exportResultsAsPdf(
       r.internal !== null ? `${r.internal}/60` : '—',
       extDisplay,
       pracDisplay,
-      r.ta !== null ? `${r.ta}/${taConfig.maxMarks}` : '—',
       r.finalScore !== null ? `${r.finalScore}/${r.maxScore}` : 'Incomplete',
       r.percentage !== null ? `${r.percentage}%` : '—',
       r.gradeLetter ?? '—',
@@ -215,7 +211,6 @@ export function exportResultsAsPdf(
         'Internal',
         'External (Scaled)',
         'Practical (Scaled)',
-        'TA',
         'Score',
         '%',
         'Grade',
@@ -232,7 +227,7 @@ export function exportResultsAsPdf(
       fontStyle: 'bold',
     },
     columnStyles: {
-      1: { cellWidth: 155 },
+      1: { cellWidth: 165 },
     },
   });
 

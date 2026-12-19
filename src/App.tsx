@@ -6,7 +6,6 @@ import {
   Moon,
   Plus,
   RotateCcw,
-  Settings2,
   SlidersHorizontal,
   Sun,
 } from 'lucide-react';
@@ -17,7 +16,6 @@ import {
   AddSubjectModal,
   GradingScaleModal,
   ResetConfirmModal,
-  TaConfigModal,
 } from './components/Modals';
 import { ResultsTable } from './components/ResultsTable';
 import { SubjectCard } from './components/SubjectCard';
@@ -28,7 +26,6 @@ import {
   type ExamPattern,
   type GradingScaleConfig,
   type SubjectDefinition,
-  type TaConfig,
 } from './lib/calculator';
 import { SEMESTERS, type SemesterId } from './lib/curriculum';
 import { exportResultsAsCsv, exportResultsAsPdf } from './lib/export';
@@ -46,7 +43,6 @@ export function App() {
   );
 
   const [showAddModal, setShowAddModal] = useState(false);
-  const [showTaModal, setShowTaModal] = useState(false);
   const [showGradeModal, setShowGradeModal] = useState(false);
   const [showResetModal, setShowResetModal] = useState(false);
 
@@ -70,13 +66,8 @@ export function App() {
     SEMESTERS.find((s) => s.id === state.activeSemester) ?? SEMESTERS[0];
 
   const summary = useMemo(
-    () =>
-      calculateSemesterCpa(
-        activeSubjects,
-        state.taConfig,
-        state.gradingScale
-      ),
-    [activeSubjects, state.taConfig, state.gradingScale]
+    () => calculateSemesterCpa(activeSubjects, state.gradingScale),
+    [activeSubjects, state.gradingScale]
   );
 
   const updateSubjects = (
@@ -93,7 +84,7 @@ export function App() {
 
   const handleUpdateMark = (
     subjectId: string,
-    field: 'internal' | 'external' | 'practical' | 'ta',
+    field: 'internal' | 'external' | 'practical',
     value: number | null
   ) => {
     updateSubjects((prev) =>
@@ -147,7 +138,7 @@ export function App() {
       pattern: data.pattern,
       isPredefined: false,
       creditsConfirmedInPdf: false,
-      marks: { internal: null, external: null, practical: null, ta: null },
+      marks: { internal: null, external: null, practical: null },
     };
     updateSubjects((prev) => [...prev, newSubject]);
   };
@@ -163,10 +154,6 @@ export function App() {
       ...fresh,
       theme: prev.theme,
     }));
-  };
-
-  const handleSaveTaConfig = (next: TaConfig) => {
-    setState((prev) => ({ ...prev, taConfig: next }));
   };
 
   const handleSaveGradingScale = (next: GradingScaleConfig) => {
@@ -241,15 +228,6 @@ export function App() {
               </span>
             </button>
 
-            <button
-              type="button"
-              onClick={() => setShowTaModal(true)}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
-            >
-              <Settings2 className="h-3.5 w-3.5" />
-              <span>TA: /{state.taConfig.maxMarks}</span>
-            </button>
-
             <div className="hidden h-5 w-px bg-slate-200 sm:block dark:bg-slate-800" />
 
             <button
@@ -259,7 +237,6 @@ export function App() {
                   activeSemesterMeta.label,
                   activeSubjects,
                   summary,
-                  state.taConfig,
                   state.gradingScale
                 )
               }
@@ -277,7 +254,6 @@ export function App() {
                   activeSemesterMeta.label,
                   activeSubjects,
                   summary,
-                  state.taConfig,
                   state.gradingScale
                 )
               }
@@ -416,7 +392,6 @@ export function App() {
                   key={subject.id}
                   subject={subject}
                   result={summary.resultsBySubjectId[subject.id]}
-                  taConfig={state.taConfig}
                   onUpdateMark={handleUpdateMark}
                   onUpdateSubjectMeta={handleUpdateSubjectMeta}
                   onRemoveSubject={handleRemoveSubject}
@@ -430,11 +405,7 @@ export function App() {
         <IncompleteSection summary={summary} />
 
         {/* Detailed Subject-Wise Results Table */}
-        <ResultsTable
-          subjects={activeSubjects}
-          summary={summary}
-          taConfig={state.taConfig}
-        />
+        <ResultsTable subjects={activeSubjects} summary={summary} />
 
         {/* CPA Breakdown */}
         <CpaBreakdown summary={summary} />
@@ -445,13 +416,6 @@ export function App() {
         <AddSubjectModal
           onClose={() => setShowAddModal(false)}
           onAdd={handleAddSubject}
-        />
-      )}
-      {showTaModal && (
-        <TaConfigModal
-          taConfig={state.taConfig}
-          onSave={handleSaveTaConfig}
-          onClose={() => setShowTaModal(false)}
         />
       )}
       {showGradeModal && (

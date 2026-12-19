@@ -56,7 +56,6 @@ export function IncompleteSection({ summary }: IncompleteSectionProps) {
               if (result.errors.internal) reasons.push('Invalid Internal');
               if (result.errors.external) reasons.push('Invalid External');
               if (result.errors.practical) reasons.push('Invalid Practical');
-              if (result.errors.ta) reasons.push('Invalid TA');
               if (result.errors.credits) reasons.push('Invalid Credits');
               if (
                 reasons.length === 0 &&

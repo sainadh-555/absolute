@@ -6,16 +6,14 @@ import {
   type ExamPattern,
   type SubjectCalculationResult,
   type SubjectDefinition,
-  type TaConfig,
 } from '../lib/calculator';
 
 interface SubjectCardProps {
   subject: SubjectDefinition;
   result: SubjectCalculationResult;
-  taConfig: TaConfig;
   onUpdateMark: (
     subjectId: string,
-    field: 'internal' | 'external' | 'practical' | 'ta',
+    field: 'internal' | 'external' | 'practical',
     value: number | null
   ) => void;
   onUpdateSubjectMeta: (
@@ -39,7 +37,6 @@ interface MarkInputFieldProps {
   max: number;
   value: number | null;
   error?: string;
-  optional?: boolean;
   onChange: (val: number | null) => void;
 }
 
@@ -49,7 +46,6 @@ function MarkInputField({
   max,
   value,
   error,
-  optional = false,
   onChange,
 }: MarkInputFieldProps) {
   return (
@@ -60,11 +56,6 @@ function MarkInputField({
           className="text-xs font-medium text-slate-700 dark:text-slate-300"
         >
           {label}
-          {optional && (
-            <span className="ml-1 text-[10px] font-normal text-slate-400">
-              (opt)
-            </span>
-          )}
         </label>
         <span className="font-mono-num text-[11px] text-slate-400 dark:text-slate-500">
           / {max}
@@ -107,20 +98,12 @@ function MarkInputField({
 export function SubjectCard({
   subject,
   result,
-  taConfig,
   onUpdateMark,
   onUpdateSubjectMeta,
   onRemoveSubject,
 }: SubjectCardProps) {
   const [isEditingMeta, setIsEditingMeta] = useState(false);
   const meta = PATTERN_METADATA[subject.pattern];
-
-  const taMethodLabel =
-    taConfig.method === 'separate'
-      ? 'Separate'
-      : taConfig.method === 'capped_additive'
-        ? 'Capped +'
-        : 'Normalized';
 
   return (
     <article className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-xs transition-all hover:border-slate-300 dark:border-slate-800 dark:bg-slate-900 dark:hover:border-slate-700">
@@ -283,8 +266,8 @@ export function SubjectCard({
         <div
           className={`mt-4 grid gap-3 ${
             subject.pattern === 'C'
-              ? 'grid-cols-2 sm:grid-cols-4'
-              : 'grid-cols-2 sm:grid-cols-3'
+              ? 'grid-cols-1 sm:grid-cols-3'
+              : 'grid-cols-2'
           }`}
         >
           <MarkInputField
@@ -317,16 +300,6 @@ export function SubjectCard({
               onChange={(val) => onUpdateMark(subject.id, 'practical', val)}
             />
           )}
-
-          <MarkInputField
-            id={`ta-${subject.id}`}
-            label="TA Marks"
-            max={taConfig.maxMarks}
-            value={subject.marks.ta}
-            error={result.errors.ta}
-            optional
-            onChange={(val) => onUpdateMark(subject.id, 'ta', val)}
-          />
         </div>
 
         {/* Live Conversion Details */}
@@ -344,8 +317,8 @@ export function SubjectCard({
               <span>
                 Scaled (×40/140):{' '}
                 <strong className="font-mono-num text-sky-700 dark:text-sky-300">
-                  {result.baseScore !== null
-                    ? `${result.baseScore} / 40`
+                  {result.finalScore !== null
+                    ? `${result.finalScore} / 40`
                     : '— / 40'}
                 </strong>
               </span>
@@ -356,10 +329,10 @@ export function SubjectCard({
             <div className="flex flex-wrap items-center justify-between gap-2 text-slate-600 dark:text-slate-300">
               <span>Formula: Internal + Practical (No External)</span>
               <span>
-                Base Total:{' '}
+                Total:{' '}
                 <strong className="font-mono-num text-emerald-700 dark:text-emerald-300">
-                  {result.baseScore !== null
-                    ? `${result.baseScore} / 100`
+                  {result.finalScore !== null
+                    ? `${result.finalScore} / 100`
                     : '— / 100'}
                 </strong>
               </span>
@@ -384,24 +357,6 @@ export function SubjectCard({
                 Prac Scaled:{' '}
                 <strong className="font-mono-num text-indigo-700 dark:text-indigo-300">
                   {result.scaledPracticalOutOf15 ?? '—'}/15
-                </strong>
-              </span>
-            </div>
-          )}
-
-          {result.ta !== null && !result.errors.ta && (
-            <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200/70 pt-1.5 text-[11px] text-slate-500 dark:border-slate-700/60 dark:text-slate-400">
-              <span>
-                TA ({taMethodLabel}):{' '}
-                <strong className="font-mono-num text-slate-800 dark:text-slate-200">
-                  {result.ta} / {taConfig.maxMarks} ({result.taPercentage}%)
-                </strong>
-              </span>
-              <span>
-                Score impact:{' '}
-                <strong className="font-mono-num">
-                  {result.taContributionToScore >= 0 ? '+' : ''}
-                  {result.taContributionToScore}
                 </strong>
               </span>
             </div>

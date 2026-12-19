@@ -1,20 +1,11 @@
-import type {
-  CpaSummary,
-  SubjectDefinition,
-  TaConfig,
-} from '../lib/calculator';
+import type { CpaSummary, SubjectDefinition } from '../lib/calculator';
 
 interface ResultsTableProps {
   subjects: SubjectDefinition[];
   summary: CpaSummary;
-  taConfig: TaConfig;
 }
 
-export function ResultsTable({
-  subjects,
-  summary,
-  taConfig,
-}: ResultsTableProps) {
+export function ResultsTable({ subjects, summary }: ResultsTableProps) {
   if (subjects.length === 0) {
     return null;
   }
@@ -30,13 +21,13 @@ export function ResultsTable({
             Subject-Wise Result Table
           </h2>
           <p className="text-xs text-slate-500 dark:text-slate-400">
-            Original marks, pattern conversions, TA contribution, and grades
+            Original marks, pattern conversions, final scores, and grades
           </p>
         </div>
       </div>
 
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[920px] border-collapse text-left text-xs">
+        <table className="w-full min-w-[840px] border-collapse text-left text-xs">
           <thead>
             <tr className="border-b border-slate-200 bg-slate-50/80 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:border-slate-800 dark:bg-slate-800/50 dark:text-slate-400">
               <th className="px-4 py-3">Subject &amp; Code</th>
@@ -45,7 +36,6 @@ export function ResultsTable({
               <th className="px-3 py-3 text-right">Internal (/60)</th>
               <th className="px-3 py-3 text-right">External (Scaled)</th>
               <th className="px-3 py-3 text-right">Practical (Scaled)</th>
-              <th className="px-3 py-3 text-right">TA (/{taConfig.maxMarks})</th>
               <th className="px-3 py-3 text-right">Final Score</th>
               <th className="px-3 py-3 text-right">%</th>
               <th className="px-3 py-3 text-center">Grade</th>
@@ -134,22 +124,6 @@ export function ResultsTable({
                       </div>
                     ) : (
                       '—'
-                    )}
-                  </td>
-
-                  <td className="px-3 py-3 text-right font-mono-num text-slate-700 dark:text-slate-300">
-                    {r.ta !== null ? (
-                      <div>
-                        <span>{r.ta}</span>
-                        {r.taContributionToScore !== 0 && (
-                          <div className="text-[10px] text-emerald-600 dark:text-emerald-400">
-                            {r.taContributionToScore > 0 ? '+' : ''}
-                            {r.taContributionToScore}
-                          </div>
-                        )}
-                      </div>
-                    ) : (
-                      <span className="text-slate-400">—</span>
                     )}
                   </td>
 

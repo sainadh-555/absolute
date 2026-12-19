@@ -1,15 +1,5 @@
 export type ExamPattern = 'A' | 'B' | 'C';
 
-export type TaCalculationMethod =
-  | 'separate'
-  | 'capped_additive'
-  | 'normalized_blend';
-
-export interface TaConfig {
-  maxMarks: number;
-  method: TaCalculationMethod;
-}
-
 export interface GradeRule {
   id: string;
   letter: string;
@@ -29,7 +19,6 @@ export interface SubjectMarksInput {
   internal: number | null;
   external: number | null;
   practical: number | null;
-  ta: number | null;
 }
 
 export interface SubjectDefinition {
@@ -48,7 +37,6 @@ export interface FieldValidationErrors {
   internal?: string;
   external?: string;
   practical?: string;
-  ta?: string;
   credits?: string;
   code?: string;
   name?: string;
@@ -68,7 +56,6 @@ export interface SubjectCalculationResult {
   internal: number | null;
   external: number | null;
   practical: number | null;
-  ta: number | null;
 
   // Category-specific conversions
   combinedOriginalOutOf140: number | null; // Category A only
@@ -76,10 +63,7 @@ export interface SubjectCalculationResult {
   scaledPracticalOutOf15: number | null; // Category C only
 
   // Scores
-  baseScore: number | null;
   maxScore: 40 | 100;
-  taContributionToScore: number; // 0 when method === 'separate'
-  taPercentage: number | null;
   finalScore: number | null;
   percentage: number | null;
 
@@ -261,12 +245,11 @@ export function validateGradingScale(rules: GradeRule[]): string[] {
 
 export function calculateSubjectResult(
   subject: SubjectDefinition,
-  taConfig: TaConfig,
   gradingScale: GradingScaleConfig
 ): SubjectCalculationResult {
   const meta = PATTERN_METADATA[subject.pattern];
   const maxScore = meta.maxScore;
-  const { internal, external, practical, ta } = subject.marks;
+  const { internal, external, practical } = subject.marks;
 
   const errors: FieldValidationErrors = {};
   const missingFields: Array<'internal' | 'external' | 'practical' | 'credits'> =
@@ -318,16 +301,6 @@ export function calculateSubjectResult(
     }
   }
 
-  // Validate optional TA marks
-  const effectiveTaMax =
-    Number.isFinite(taConfig.maxMarks) && taConfig.maxMarks > 0
-      ? taConfig.maxMarks
-      : 10;
-  if (ta !== null) {
-    const err = validateMarkValue(ta, 0, effectiveTaMax, 'TA marks', false);
-    if (err) errors.ta = err;
-  }
-
   // Validate credits
   const creditErr = validateCredits(subject.credits);
   const hasConfirmedCredits = !creditErr && subject.credits !== null;
@@ -338,7 +311,7 @@ export function calculateSubjectResult(
   }
 
   const markErrorsExist = Boolean(
-    errors.internal || errors.external || errors.practical || errors.ta
+    errors.internal || errors.external || errors.practical
   );
   const requiredMarksPresent =
     (!meta.usesInternal || internal !== null) &&
@@ -351,18 +324,18 @@ export function calculateSubjectResult(
   let combinedOriginalOutOf140: number | null = null;
   let scaledExternalOutOf25: number | null = null;
   let scaledPracticalOutOf15: number | null = null;
-  let baseScore: number | null = null;
+  let rawFinalScore: number | null = null;
 
   if (isMarksComplete) {
     if (subject.pattern === 'A' && internal !== null && external !== null) {
       combinedOriginalOutOf140 = roundTo(internal + external, 2);
-      baseScore = ((internal + external) / 140) * 40;
+      rawFinalScore = ((internal + external) / 140) * 40;
     } else if (
       subject.pattern === 'B' &&
       internal !== null &&
       practical !== null
     ) {
-      baseScore = internal + practical;
+      rawFinalScore = internal + practical;
     } else if (
       subject.pattern === 'C' &&
       internal !== null &&
@@ -371,37 +344,13 @@ export function calculateSubjectResult(
     ) {
       scaledExternalOutOf25 = (external / 80) * 25;
       scaledPracticalOutOf15 = (practical / 40) * 15;
-      baseScore = internal + scaledExternalOutOf25 + scaledPracticalOutOf15;
-    }
-  }
-
-  const taPercentage =
-    ta !== null && !errors.ta ? roundTo((ta / effectiveTaMax) * 100, 2) : null;
-
-  let finalScore: number | null = null;
-  let taContributionToScore = 0;
-
-  if (baseScore !== null) {
-    if (ta !== null && !errors.ta) {
-      if (taConfig.method === 'separate') {
-        finalScore = baseScore;
-        taContributionToScore = 0;
-      } else if (taConfig.method === 'capped_additive') {
-        finalScore = Math.min(maxScore, baseScore + ta);
-        taContributionToScore = roundTo(finalScore - baseScore, 2);
-      } else {
-        // normalized_blend: keeps maxScore strictly capped at 40 or 100
-        finalScore = ((baseScore + ta) / (maxScore + effectiveTaMax)) * maxScore;
-        taContributionToScore = roundTo(finalScore - baseScore, 2);
-      }
-    } else {
-      finalScore = baseScore;
-      taContributionToScore = 0;
+      rawFinalScore =
+        internal + scaledExternalOutOf25 + scaledPracticalOutOf15;
     }
   }
 
   const percentage =
-    finalScore !== null ? roundTo((finalScore / maxScore) * 100, 2) : null;
+    rawFinalScore !== null ? roundTo((rawFinalScore / maxScore) * 100, 2) : null;
 
   const matchedRule =
     percentage !== null ? matchGradeRule(percentage, gradingScale) : null;
@@ -441,7 +390,6 @@ export function calculateSubjectResult(
     internal,
     external: meta.usesExternal ? external : null,
     practical: meta.usesPractical ? practical : null,
-    ta,
     combinedOriginalOutOf140,
     scaledExternalOutOf25:
       scaledExternalOutOf25 !== null ? roundTo(scaledExternalOutOf25, 2) : null,
@@ -449,11 +397,8 @@ export function calculateSubjectResult(
       scaledPracticalOutOf15 !== null
         ? roundTo(scaledPracticalOutOf15, 2)
         : null,
-    baseScore: baseScore !== null ? roundTo(baseScore, 2) : null,
     maxScore,
-    taContributionToScore,
-    taPercentage,
-    finalScore: finalScore !== null ? roundTo(finalScore, 2) : null,
+    finalScore: rawFinalScore !== null ? roundTo(rawFinalScore, 2) : null,
     percentage,
     gradeLetter,
     gradeLabel,
@@ -465,7 +410,6 @@ export function calculateSubjectResult(
 
 export function calculateSemesterCpa(
   subjects: SubjectDefinition[],
-  taConfig: TaConfig,
   gradingScale: GradingScaleConfig
 ): CpaSummary {
   const resultsBySubjectId: Record<string, SubjectCalculationResult> = {};
@@ -479,7 +423,7 @@ export function calculateSemesterCpa(
   let totalWeightedPercentage = 0;
 
   for (const subject of subjects) {
-    const result = calculateSubjectResult(subject, taConfig, gradingScale);
+    const result = calculateSubjectResult(subject, gradingScale);
     resultsBySubjectId[subject.id] = result;
 
     if (result.hasConfirmedCredits && subject.credits !== null) {
